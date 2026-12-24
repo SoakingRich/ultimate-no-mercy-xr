@@ -1,9 +1,10 @@
 # [xr] The Quest 3 app from the arm64 build (README-XR.md): no Gradle, only the Android SDK's own tools.
 #   quest\build_apk.ps1 -Build <the CMake build folder> -GameFiles <an unpacked release of Ultimate No Mercy> -Out <x.apk>
 # -GameFiles: the folder with firstrun\, defaults\, assets\ ... from the release zip (it holds no game data).
-# The app holds the game's code translated from your ROM: it is for your own headset, never to be shared or published.
+# The app holds no ROM. Like the Windows release, it does hold the game's code translated by N64Recomp.
+# -Ndk, -OpenXrSdk: where the licences of the C++ runtime and the OpenXR loader are read from. It is signed with a debug key; sign_release.ps1 signs one to publish.
 param([Parameter(Mandatory)][string]$Build, [Parameter(Mandatory)][string]$GameFiles, [Parameter(Mandatory)][string]$Out,
-      [string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [string]$Ndk = "28.2.13676358", [string]$Java = $env:JAVA_HOME)
+      [string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [string]$Ndk = "28.2.13676358", [string]$Java = $env:JAVA_HOME, [string]$OpenXrSdk)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $bt = (Get-ChildItem "$Sdk\build-tools" | Where-Object Name -match '^\d+\.\d+\.\d+$' | Sort-Object { [version]$_.Name } | Select-Object -Last 1).FullName
@@ -20,6 +21,14 @@ foreach ($d in 'assets', 'defaults', 'firstrun', 'mods', 'arenas', 'stories', 't
 $null = New-Item -ItemType Directory "$w\assets\game\roms"
 Set-Content "$w\assets\game\roms\README.txt" 'Your own WWF No Mercy (USA) (Rev 1) ROM goes here.' -Encoding ascii
 Set-Content "$w\assets\game\portable.txt" 'settings and saves are kept here' -Encoding ascii
+# The licences: the GPL (COPYING), the libraries' own, and what the original's release ships for the code both hold
+$null = New-Item -ItemType Directory "$w\assets\game\licenses"
+$lic = @("$GameFiles\COPYING") + (Get-ChildItem $GameFiles -File -Filter '*_LICENSE.txt').FullName
+if (-not $OpenXrSdk) { $OpenXrSdk = ((Get-Content "$Build\CMakeCache.txt" | Where-Object { $_ -match '^ARCADE_OPENXR_SDK:' }) -replace '^[^=]*=', '') }
+foreach ($l in $lic) { Copy-Item $l "$w\assets\game\licenses\" }
+Copy-Item "$OpenXrSdk\LICENSES\Apache-2.0.txt" "$w\assets\game\licenses\OpenXR-loader_LICENSE.txt"
+Copy-Item "$Sdk\ndk\$Ndk\NOTICE.toolchain" "$w\assets\game\licenses\Android-NDK_libcxx_NOTICE.txt"
+Copy-Item "$here\SOURCE.txt" "$w\assets\game\licenses\SOURCE.txt"
 foreach ($f in 'gamecontrollerdb.txt', 'recompcontrollerdb.txt') { Copy-Item "$GameFiles\$f" "$w\assets\game\$f" }
 $roms = Get-ChildItem "$w\assets" -Recurse -File | Where-Object { $_.Extension -in '.z64', '.n64', '.v64', '.rvz', '.xdelta' }
 if ($roms) { throw "a ROM is among the app's files: $($roms.Name -join ', ')" }

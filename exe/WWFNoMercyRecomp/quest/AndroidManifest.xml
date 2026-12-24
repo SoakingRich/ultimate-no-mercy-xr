@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ultimate No Mercy in mixed reality, for Quest 3 and Quest 2 (quest/build_apk.ps1). The game's ROM is never inside: README-XR.md says where it goes. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ultimatenomercy.xr" android:versionCode="26" android:versionName="0.26" android:installLocation="auto">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ultimatenomercy.xr" android:versionCode="27" android:versionName="0.27-beta" android:installLocation="auto">
     <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1" />
     <uses-feature android:name="com.oculus.feature.PASSTHROUGH" android:required="false" />
     <uses-feature android:glEsVersion="0x00030001" />
@@ -22,6 +22,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name="org.libsdl.app.RomSetup" android:exported="false" android:process=":notice" android:taskAffinity="com.ultimatenomercy.xr.notice" android:theme="@android:style/Theme.Material.NoActionBar" android:resizeableActivity="true"
+            android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|uiMode|locale|layoutDirection|fontScale|smallestScreenSize" />
         <activity android:name="org.libsdl.app.Notice" android:exported="false" android:process=":notice" android:taskAffinity="com.ultimatenomercy.xr.notice" android:theme="@android:style/Theme.Material.NoActionBar" android:resizeableActivity="true" />
     </application>
 </manifest>

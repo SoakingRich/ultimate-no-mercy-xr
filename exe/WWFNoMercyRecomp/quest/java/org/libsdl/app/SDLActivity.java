@@ -95,6 +95,10 @@ public class SDLActivity extends Activity {
         self = this;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (game != null) return;
+        if (!RomSetup.ready(getExternalFilesDir(null))) {      // (no ROM yet: the player picks his)
+            startActivity(new android.content.Intent(this, RomSetup.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            finishAndRemoveTask(); return;
+        }
         System.loadLibrary("SDL2"); System.loadLibrary("openxr_loader"); System.loadLibrary("NoMercyRecompiled");
         nativeSetupJNI(); SDLAudioManager.nativeSetupJNI(); SDLControllerManager.nativeSetupJNI();
         final File home = getExternalFilesDir(null);        // (/sdcard/Android/data/com.ultimatenomercy.xr/files: the ROM goes in its roms folder)

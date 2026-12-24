@@ -1,0 +1,8 @@
+Ultimate No Mercy XR is an unofficial Quest port, changed from Ultimate No Mercy 0.87.0 in December 2026.
+It is free software under the GNU General Public License, version 3 (COPYING, in this folder). It comes with no warranty.
+
+The source code is on the same page the app was downloaded from.
+The original: https://github.com/shadynightinteractive/ultimate-no-mercy
+
+No game data is included. Not affiliated with or endorsed by Nintendo, THQ, WWE or AKI Corporation.
+All trademarks belong to their owners.

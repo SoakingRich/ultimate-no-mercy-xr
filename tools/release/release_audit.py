@@ -82,6 +82,7 @@ ALLOWED_BINARIES = [
     ('exe/WWFNoMercyRecomp/assets/icons/*/*', 'the recomp\'s UI icons (its own, GPL-3.0 project)'),
     ('exe/WWFNoMercyRecomp/assets/mods/aki_*.nrm', 'the AkiMods (GPL-3.0, source in libs/AkiMods), as the recomp ships them'),
     ('exe/WWFNoMercyRecomp/icons/*', 'the program\'s icon (the recomp\'s)'),
+    ('exe/WWFNoMercyRecomp/quest/res/drawable/icon.png', '[xr] the Quest app\'s icon: our own drawing (tools/xr_icon.py)'),
     ('exe/WWFNoMercyRecomp/docs/screenshots/*', 'the recomp\'s own documentation pictures (NOT scanned as game data: review)'),
     ('exe/WWFNoMercyRecomp/third_party/ffmpeg-src/*', 'FFmpeg\'s source tarball contents (LGPL): its test and doc files'),
     ('exe/WWFNoMercyRecomp/third_party/dav1d-src/*', 'dav1d\'s source tarball contents (BSD)'),

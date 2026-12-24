@@ -12,6 +12,10 @@
 /rig/core
 /exe/WWFNoMercyRecomp/third_party/sdl2-src
 /roms
+*.keystore
+*.jks
+*.apk
+*.idsig
 /exe/WWFNoMercyRecomp/nomercy.z64
 /data
 /rig/states

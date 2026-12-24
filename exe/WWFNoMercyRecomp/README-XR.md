@@ -5,20 +5,29 @@ everything else are on a floating screen. The health bars and the pause menu flo
 
 ## Playing on a Quest 3 or Quest 2
 
-You need developer mode on, `adb`, and your own WWF No Mercy (USA) (Rev 1) ROM as a `.z64` file
-(SHA-1 `91CEE3D096F4A76644D8B35B9AEAD6448909ABD1`). There is no ROM in the app.
+You need your own **WWF No Mercy (USA) (Rev 1)** ROM (`.z64`, `.n64`, `.v64`, or a `.zip` with one inside; SHA-1 of the
+`.z64`: `91CEE3D096F4A76644D8B35B9AEAD6448909ABD1`). There is no ROM in the app.
 
-    adb install -r UltimateNoMercyXR.apk
+1. Turn on [developer mode](https://developers.meta.com/horizon/documentation/native/android/mobile-device-setup/) for your headset.
+2. Install the `.apk` with SideQuest or Meta Quest Developer Hub, or with `adb install -r <the file>.apk`.
+3. Connect the headset to a PC by USB, allow file access in the headset, and copy your ROM into its `Download` folder.
+4. Start **Ultimate No Mercy XR** (library, Unknown Sources). The first time, it asks for your game file: press
+   **Choose a file**, pick the ROM, then **Play**. The app keeps its own copy, so you can delete the one in `Download`.
+
+Optional, on the same panel: WCW/nWo Revenge (USA) and WWF WrestleMania 2000 (USA) add their wrestlers and arenas.
+They have been tried in the simulator only. The panel shows only while there is no No Mercy ROM, so choose them before you press Play.
+
+**Updating:** install the new `.apk` over the old one. Your saves and ROM stay. Uninstalling the app deletes both.
+
+**Reporting a problem:** say which headset and version you have, and attach the log if you can. Never attach a ROM.
+
+    adb pull /sdcard/Android/data/com.ultimatenomercy.xr/files/game.log
+
+ROMs can also be put in place over adb; the `chmod` lets the app read a folder that adb made:
+
     adb shell mkdir -p /sdcard/Android/data/com.ultimatenomercy.xr/files/roms
     adb push nomercy.z64 /sdcard/Android/data/com.ultimatenomercy.xr/files/roms/
     adb shell chmod -R 777 /sdcard/Android/data/com.ultimatenomercy.xr/files/roms
-
-Start it from the library's Unknown Sources. The `chmod` lets the app into the folder (it belongs to adb otherwise, and
-the app says it has no ROM). The first start imports the ROM. Without one the app shows a message.
-WrestleMania 2000 (USA) and WCW/nWo Revenge (USA) in the same folder add their wrestlers and arenas at the next start (`roms/README.txt`; the versions are
-in `src/romimport/ri_roms.cpp`). Tried in the simulator only. Its log:
-
-    adb pull /sdcard/Android/data/com.ultimatenomercy.xr/files/game.log
 
 ## Controls (Touch controllers)
 
@@ -125,7 +134,11 @@ For the Quest, configure with the NDK's toolchain file (`arm64-v8a`, `android-29
 
     quest\build_apk.ps1 -Build <cmake folder> -GameFiles <unpacked Windows release> -Out UltimateNoMercyXR.apk
 
-It signs with a debug key it makes, and stops if a ROM is among the files.
+It signs with a debug key it makes, and stops if a ROM is among the files. An app to publish is then signed with your own key:
+
+    quest\sign_release.ps1 -Apk UltimateNoMercyXR.apk -Out UltimateNoMercyXR-release.apk -Key <a .keystore outside this repository>
+
+Built with SDL 2.30.6, OpenXR-SDK 1.1.65, the Vulkan headers 1.3.275 and NDK 28.2.13676358. `tools/xr_icon.py` draws the icon.
 
 ## Settings (environment variables, for a PC)
 
