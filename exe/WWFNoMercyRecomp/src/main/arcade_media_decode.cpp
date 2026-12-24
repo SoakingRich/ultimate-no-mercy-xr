@@ -76,7 +76,7 @@ bool ffmpeg_ready() {
     static std::once_flag once;
     static bool ready = false;
     std::call_once(once, [] {
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(ARCADE_FFMPEG_NONE)
         // (in the order they need each other. The numbers are FFmpeg's own, from its headers: a newer FFmpeg renames them)
         static const char* const NAMES[] = {
             "avutil-" AV_STRINGIFY(LIBAVUTIL_VERSION_MAJOR) ".dll", "swresample-" AV_STRINGIFY(LIBSWRESAMPLE_VERSION_MAJOR) ".dll",

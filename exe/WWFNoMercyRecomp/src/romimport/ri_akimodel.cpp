@@ -434,7 +434,7 @@ std::vector<Bytes> fit_wrists(const std::vector<Bytes>& descs, Pool& pool, const
 
 // ==== tools\romrender\rr_model.py ==============================================================================================
 namespace {
-typedef long long i64;
+typedef int64_t i64;
 i64 fdiv(i64 a, i64 b) { i64 q = a / b; if ((a % b != 0) && ((a < 0) != (b < 0))) q--; return q; }
 i64 rdiv(i64 a, i64 b) { return fdiv(2 * a + b, 2 * b); }
 i64 icos(i64 a) { return rr::isin(a + 0x4000); }

@@ -5,6 +5,9 @@
 #   cmake --build build-msvc --target NoMercyRecompiled
 cmake_minimum_required(VERSION 3.20)
 project(NoMercyRecompiled LANGUAGES C CXX)
+if (ANDROID)       # ([xr] the mod loader writes a 16-byte jump over a game function it replaces: no function may start within 16 bytes of it)
+    add_compile_options(-falign-functions=16)
+endif()
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -128,8 +131,32 @@ message(STATUS "Repaired functions registered for ROM-patch mods: ${REPAIRED_COU
 #  CMakeLists when patches/ exists. The idle-thread fix is a toml
 #  instruction patch in revenge.toml, not a C patch.)
 
+# --- [xr] The mixed reality build (Quest 3; a PC headset or Meta XR Simulator on Windows): README-XR.md ---
+option(ARCADE_XR "The picture through OpenXR and Vulkan (src/main/arcade_view_openxr.cpp) instead of a window" OFF)
+set(ARCADE_SDL2_SOURCE "" CACHE PATH "[xr] SDL 2's source, built here")
+set(ARCADE_OPENXR_SDK "" CACHE PATH "[xr] the Khronos OpenXR-SDK's source: the headers and the loader")
+set(ARCADE_VULKAN_HEADERS "" CACHE PATH "[xr] the folder with vulkan/vulkan.h (Android: the NDK's own)")
+option(ARCADE_FFMPEG_NONE "Build with FFmpeg's headers only: no Titantron videos from common files" ${ARCADE_XR})
+
 # --- SDL2 (the window, the pads; recompinput expects sdl2_SOURCE_DIR on Windows) ---
-if (WIN32)
+if (ARCADE_XR)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+    set(SDL_SHARED ON CACHE BOOL "" FORCE)
+    set(SDL2_DISABLE_SDL2MAIN ON CACHE BOOL "" FORCE)
+    add_subdirectory(${ARCADE_SDL2_SOURCE} ${CMAKE_BINARY_DIR}/sdl2 EXCLUDE_FROM_ALL)
+    if (ANDROID AND NOT SDL_VIRTUAL_JOYSTICK)   # (the Touch controllers are a virtual pad; SDL's own option goes off with HIDAPI, which the app has no Java part for)
+        target_sources(SDL2 PRIVATE ${ARCADE_SDL2_SOURCE}/src/joystick/virtual/SDL_virtualjoystick.c)
+        target_compile_definitions(SDL2 PRIVATE SDL_JOYSTICK_VIRTUAL=1)
+    endif()
+    set(sdl2_SOURCE_DIR ${ARCADE_SDL2_SOURCE})
+    set(SDL2_INCLUDE_DIRS ${ARCADE_SDL2_SOURCE}/include)
+    set(SDL2_LIBRARIES SDL2)
+    set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(BUILD_API_LAYERS OFF CACHE BOOL "" FORCE)
+    set(DYNAMIC_LOADER ${ANDROID} CACHE BOOL "" FORCE)
+    add_subdirectory(${ARCADE_OPENXR_SDK} ${CMAKE_BINARY_DIR}/openxr EXCLUDE_FROM_ALL)
+elseif (WIN32)
     include(FetchContent)
     set(SDL2_VERSION "2.30.3")
     FetchContent_Declare(sdl2
@@ -148,7 +175,11 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/lib/RecompFrontend/recompinput)
 target_include_directories(recompinput PUBLIC ${CMAKE_SOURCE_DIR}/lib/RecompFrontend/lib/GamepadMotionHelpers)
 
 # --- Main executable ---
-add_executable(NoMercyRecompiled)
+if (ANDROID)
+    add_library(NoMercyRecompiled SHARED)      # ([xr] libNoMercyRecompiled.so: SDL's activity calls its SDL_main)
+else()
+    add_executable(NoMercyRecompiled)
+endif()
 
 # App icon: exe resource (Windows title bar/taskbar/Explorer).
 if (WIN32)
@@ -261,10 +292,10 @@ set(ARCADE_VIEW_IS_VULKAN OFF)
 # [vkwin 2026-11-12] Windows with -DARCADE_VIEW_BACKEND=vulkan: Direct3D 12 stays the picture, and the Vulkan backend is built in
 # beside it, chosen at run time by WCW_NATIVE_GPU=vulkan, so the two can be compared picture by picture on one machine.
 # Any other value on Windows (the default "auto"): Direct3D 12 alone, the build exactly as before.
-if (WIN32)
+if (WIN32 AND NOT ARCADE_XR)
     list(APPEND SOURCES ${CMAKE_SOURCE_DIR}/src/main/arcade_view_d3d12.cpp)
 endif()
-if (NOT ARCADE_VIEW_BACKEND STREQUAL "none" AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (WIN32 AND ARCADE_VIEW_BACKEND STREQUAL "vulkan")))     # (the Mac later: plume's Metal or MoltenVK, PLAN.md step 8)
+if (NOT ARCADE_XR AND NOT ARCADE_VIEW_BACKEND STREQUAL "none" AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (WIN32 AND ARCADE_VIEW_BACKEND STREQUAL "vulkan")))     # (the Mac later: plume's Metal or MoltenVK, PLAN.md step 8)
     if (NOT ARCADE_DXC)
         find_program(ARCADE_DXC_FOUND dxc HINTS ENV DXC_PATH ENV VULKAN_SDK PATH_SUFFIXES bin)
         set(ARCADE_DXC "${ARCADE_DXC_FOUND}")
@@ -319,8 +350,36 @@ if (ARCADE_VIEW_IS_VULKAN)
     endforeach()
     add_custom_target(arcade_shaders DEPENDS ${ARCADE_SPV_HEADERS})
     list(APPEND SOURCES ${CMAKE_SOURCE_DIR}/src/main/arcade_view_vulkan.cpp)
-elseif (NOT WIN32)
+elseif (NOT WIN32 AND NOT ARCADE_XR)
     list(APPEND SOURCES ${CMAKE_SOURCE_DIR}/src/main/arcade_view_none.cpp)
+endif()
+if (ARCADE_XR)
+    if (NOT ARCADE_DXC)
+        message(FATAL_ERROR "ARCADE_XR needs dxc (one that can write SPIR-V): set ARCADE_DXC")
+    endif()
+    set(ARCADE_XR_SPV ${CMAKE_BINARY_DIR}/shaders_xr)
+    file(MAKE_DIRECTORY ${ARCADE_XR_SPV})
+    set(ARCADE_XR_HEADERS "")
+    foreach (S "scene_vs|arcade_view_scene.vk.hlsl|vs|vs_6_0" "scene_ps|arcade_view_scene.vk.hlsl|ps|ps_6_0" "scene_screen|arcade_view_scene.vk.hlsl|ps_screen|ps_6_0" "xr_vs|arcade_view_xr.vk.hlsl|vs_xr|vs_6_1" "xr_ps|arcade_view_xr.vk.hlsl|ps_xr|ps_6_0" "xr_fix|arcade_view_xr.vk.hlsl|ps_fix|ps_6_0" "halo_vs|arcade_view_halo.vk.hlsl|vs_halo|vs_6_1" "halo_ps|arcade_view_halo.vk.hlsl|ps_halo|ps_6_0")
+        string(REPLACE "|" ";" S ${S})
+        list(GET S 0 N)
+        list(GET S 1 SRC)
+        list(GET S 2 ENTRY)
+        list(GET S 3 PROFILE)
+        set(FLAGS -spirv -fspv-target-env=vulkan1.1 -T ${PROFILE} -E ${ENTRY})
+        if (PROFILE MATCHES "^vs")
+            list(APPEND FLAGS -fvk-invert-y)
+        endif()
+        add_custom_command(OUTPUT ${ARCADE_XR_SPV}/${N}.spv.h
+            COMMAND ${ARCADE_DXC} ${FLAGS} ${CMAKE_SOURCE_DIR}/src/main/shaders/${SRC} -Fo ${ARCADE_XR_SPV}/${N}.spv
+            COMMAND ${CMAKE_COMMAND} -DIN=${ARCADE_XR_SPV}/${N}.spv -DOUT=${ARCADE_XR_SPV}/${N}.spv.h -DNAME=spv_${N} -P ${CMAKE_SOURCE_DIR}/tools/spv_to_header.cmake
+            DEPENDS ${CMAKE_SOURCE_DIR}/src/main/shaders/${SRC} ${CMAKE_SOURCE_DIR}/src/main/shaders/arcade_view_scene.vk.hlsl)
+        list(APPEND ARCADE_XR_HEADERS ${ARCADE_XR_SPV}/${N}.spv.h)
+    endforeach()
+    list(APPEND SOURCES ${CMAKE_SOURCE_DIR}/src/main/arcade_view_openxr.cpp ${CMAKE_SOURCE_DIR}/src/main/arcade_xr_menu.cpp ${CMAKE_SOURCE_DIR}/src/main/arcade_xr_sound.cpp ${ARCADE_XR_HEADERS})
+    target_include_directories(NoMercyRecompiled PRIVATE ${ARCADE_XR_SPV} ${ARCADE_VULKAN_HEADERS})
+    target_compile_definitions(NoMercyRecompiled PRIVATE ARCADE_XR=1)
+    target_link_libraries(NoMercyRecompiled PRIVATE openxr_loader)
 endif()
 
 # RetroAchievements prototype: vendored rcheevos (see src/ra/rcheevos/VENDORED.txt)
@@ -353,7 +412,10 @@ target_include_directories(NoMercyRecompiled PRIVATE
 if (WIN32)
     target_include_directories(NoMercyRecompiled PRIVATE ${sdl2_SOURCE_DIR}/include)
     target_link_directories(NoMercyRecompiled PRIVATE ${sdl2_SOURCE_DIR}/lib/x64)
-    target_link_libraries(NoMercyRecompiled PRIVATE SDL2 Winmm.lib d3d12 dxgi d3dcompiler_47 shell32 ole32)
+    target_link_libraries(NoMercyRecompiled PRIVATE SDL2 Winmm.lib dxgi shell32 ole32)
+    if (NOT ARCADE_XR)
+        target_link_libraries(NoMercyRecompiled PRIVATE d3d12 d3dcompiler_47)
+    endif()
     if (MINGW)
         # (MSVC links these from main.cpp's #pragma comment(lib))
         target_link_libraries(NoMercyRecompiled PRIVATE dbghelp -l:libwinpthread.a)
@@ -392,8 +454,10 @@ if (WIN32)
         target_link_options(NoMercyRecompiled PRIVATE /Brepro)   # (reproducible builds: no link time stamp)
     endif()
     # Copy SDL2 next to the exe.
+    if (NOT ARCADE_XR)       # ([xr] its own SDL2 is built there)
     add_custom_command(TARGET NoMercyRecompiled POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${sdl2_SOURCE_DIR}/lib/x64/SDL2.dll" $<TARGET_FILE_DIR:NoMercyRecompiled>)
+    endif()
     if (ARCADE_VIEW_IS_VULKAN)
         # [vkwin 2026-11-12] The Vulkan backend beside Direct3D 12 (WCW_NATIVE_GPU=vulkan picks it; arcade_view.cpp). Not
         # ARCADE_VIEW_VULKAN: that one makes main.cpp ask SDL for a Vulkan window, which Windows doesn't need (plume takes the HWND).
@@ -405,7 +469,11 @@ if (WIN32)
 else()
     # [xplat 2026-11-12] The same SDL2 found above; threads and dlopen for the runtime (its live recompiler, mods).
     target_include_directories(NoMercyRecompiled PRIVATE ${SDL2_INCLUDE_DIRS})
-    target_link_libraries(NoMercyRecompiled PRIVATE ${SDL2_LIBRARIES} pthread ${CMAKE_DL_LIBS})
+    if (ANDROID)
+        target_link_libraries(NoMercyRecompiled PRIVATE ${SDL2_LIBRARIES} android log)       # ([xr] threads and dlopen are in its C library)
+    else()
+        target_link_libraries(NoMercyRecompiled PRIVATE ${SDL2_LIBRARIES} pthread ${CMAKE_DL_LIBS})
+    endif()
     if (ARCADE_VIEW_IS_VULKAN)
         # [xplat 2026-11-12] The Vulkan picture: plume (it finds the Vulkan loader itself, through volk, at run time), the shader headers
         # made above, and a flag so main.cpp makes the game's window a Vulkan-capable one.
@@ -433,14 +501,17 @@ target_link_directories(NoMercyRecompiled PRIVATE "${ARCADE_FFMPEG_DIR}/lib")
 # there, so arcade_ffmpeg_lazy.cpp does it by hand: the program is NOT linked to the libraries (no DT_NEEDED), it opens them from lib/
 # beside the game on the first video (src/main/arcade_ffmpeg_lazy.h). ARCADE_FFMPEG_LAZY=OFF links them the ordinary way instead.
 option(ARCADE_FFMPEG_LAZY "Linux/Mac: load FFmpeg's libraries on first use, so the game starts without them" ON)
-if (NOT WIN32 AND ARCADE_FFMPEG_LAZY)
+if (ARCADE_FFMPEG_NONE)
+    target_sources(NoMercyRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/arcade_ffmpeg_lazy.cpp)
+    set_source_files_properties(${CMAKE_SOURCE_DIR}/src/main/arcade_media_decode.cpp ${CMAKE_SOURCE_DIR}/src/main/arcade_ffmpeg_lazy.cpp PROPERTIES COMPILE_DEFINITIONS "ARCADE_FFMPEG_LAZY=1;ARCADE_FFMPEG_NONE=1")
+elseif (NOT WIN32 AND ARCADE_FFMPEG_LAZY)
     target_sources(NoMercyRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/arcade_ffmpeg_lazy.cpp)
     set_source_files_properties(${CMAKE_SOURCE_DIR}/src/main/arcade_media_decode.cpp ${CMAKE_SOURCE_DIR}/src/main/arcade_ffmpeg_lazy.cpp PROPERTIES COMPILE_DEFINITIONS ARCADE_FFMPEG_LAZY=1)
     target_link_libraries(NoMercyRecompiled PRIVATE ${CMAKE_DL_LIBS})
 else()
     target_link_libraries(NoMercyRecompiled PRIVATE avformat avcodec swscale swresample avutil)
 endif()
-if (NOT WIN32)
+if (NOT WIN32 AND NOT ANDROID)
     # Libraries are found beside the program in lib/ (SDL, FFmpeg): an old-style RPATH, which the libraries inherit, so they find each other there too.
     if (NOT APPLE)
         # (BUILD_WITH_INSTALL_RPATH and no link path: CMake would add the build machine's own library folders to it, a path that means nothing to a player)
@@ -458,7 +529,7 @@ if (NOT WIN32)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${ARCADE_FFMPEG_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:NoMercyRecompiled>/FFmpeg-LICENSE.txt"
         VERBATIM)
 endif()
-if (WIN32)
+if (WIN32 AND NOT ARCADE_FFMPEG_NONE)
     file(GLOB ARCADE_FFMPEG_DLLS "${ARCADE_FFMPEG_DIR}/bin/*.dll")
     add_custom_command(TARGET NoMercyRecompiled POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ARCADE_FFMPEG_DLLS} $<TARGET_FILE_DIR:NoMercyRecompiled>
@@ -545,7 +616,9 @@ target_link_libraries(NoMercyRecompiled PRIVATE c2_wwise c2_vorbis c2_coremath c
 option(NOMERCY_STANDALONE "Build the standalone arcade program (no launcher, menus or prompts)" ON)
 if (NOMERCY_STANDALONE)
     target_compile_definitions(NoMercyRecompiled PRIVATE NOMERCY_STANDALONE=1)
-    set_target_properties(NoMercyRecompiled PROPERTIES OUTPUT_NAME "Ultimate No Mercy")
+    if (NOT ANDROID)       # ([xr] the app loads libNoMercyRecompiled.so)
+        set_target_properties(NoMercyRecompiled PROPERTIES OUTPUT_NAME "Ultimate No Mercy")
+    endif()
 endif()
 set_property(TARGET NoMercyRecompiled PROPERTY VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 

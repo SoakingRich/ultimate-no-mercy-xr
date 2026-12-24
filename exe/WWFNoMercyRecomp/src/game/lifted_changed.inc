@@ -367,6 +367,11 @@ void update_hud_panels(recomp_context* ctx) {
                 in_view_shifted = (s32) in_view_bits >> (panel & 31);
                 if (match_flags & 0xC000) {
                     controller_value = *controller;
+#ifdef ARCADE_XR
+                    // [xr] a Rumble's empty slots hold controller -1 till their men come in (logic.c): -1 would be palette -2, off the list's end, and its
+                    // list a null pointer (a crash on the Quest as a Rumble began, 0.11). Drawn as the computer's
+                    if (controller_value < 0) { arcade_xr_hud_empty((int) panel, (int) controller_value); controller_value = 0; }
+#endif
                     layout_number_2 = (in_view_shifted & 1) | (controller_value * 2);
                     wanted_layout = layout_number_2;
                     if ((match_flags & 0x80000) && (controller_value > 0)) {

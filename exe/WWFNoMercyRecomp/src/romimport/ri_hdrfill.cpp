@@ -8,6 +8,24 @@
 #include <memory>
 #include <set>
 
+#include <charconv>
+#include <cstdlib>
+// ([xr] the Android NDK's library has no from_chars for floats; its strtof / strtod round correctly too)
+static std::from_chars_result number_from(const std::string& s, float& v) {
+#ifdef __ANDROID__
+    char* e = nullptr; v = strtof(s.c_str(), &e); return { s.data() + (e - s.c_str()), e == s.c_str() ? std::errc::invalid_argument : std::errc() };
+#else
+    return std::from_chars(s.data(), s.data() + s.size(), v);
+#endif
+}
+static std::from_chars_result number_from(const std::string& s, double& v) {
+#ifdef __ANDROID__
+    char* e = nullptr; v = strtod(s.c_str(), &e); return { s.data() + (e - s.c_str()), e == s.c_str() ? std::errc::invalid_argument : std::errc() };
+#else
+    return std::from_chars(s.data(), s.data() + s.size(), v);
+#endif
+}
+
 namespace ri {
 
 // =====================================================================================================================
@@ -471,11 +489,11 @@ struct Eval {
             if (suf == 'l' || suf == 'L') fail("a long double: %s", tk.c_str());
             Val r;
             if (suf) {      // (single: straight from the decimal, one rounding, as clang reads it)
-                float f = 0; auto res = std::from_chars(body.data(), body.data() + body.size(), f);
+                float f = 0; auto res = number_from(body, f);
                 if (res.ec != std::errc() || res.ptr != body.data() + body.size()) fail("a number: %s", tk.c_str());
                 r.t = F32; r.f = f;
             } else {
-                double d = 0; auto res = std::from_chars(body.data(), body.data() + body.size(), d);
+                double d = 0; auto res = number_from(body, d);
                 if (res.ec != std::errc() || res.ptr != body.data() + body.size()) fail("a number: %s", tk.c_str());
                 r.t = F64; r.f = d;
             }

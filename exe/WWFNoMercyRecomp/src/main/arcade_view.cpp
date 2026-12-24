@@ -452,10 +452,18 @@ static void set_xf(Frame& f, St& s, const float* mvp, uint64_t key) {
         x.why = 4;
         if (t <= 1 && inv_ok_[t]) {
             float w[16]; mul4(mvp, inv_vp_[t], w);
+#ifdef ARCADE_XR      // [xr] (a man's part whose last number is off 1 by rounding alone: 0.0011 seen, past what affine() lets by. It lost Hogan's left upper arm, and the forearm was drawn to a point)
+            if ((key >> 32 & 255) == 1 && s.persp && std::fabs(w[15] - 1.0f) < 0.01f) w[15] = 1.0f;
+#endif
             cur.ok = take_apart(w, cur.d);
             x.why = cur.ok ? 0 : affine(w) ? 2 : 1;
             if (cur.ok && pv != xf_prev_.end() && !std::memcmp(pv->second.mvp, mvp, 64)) x.why = 3;
-            if (cur.ok && !(pv != xf_prev_.end() && !std::memcmp(pv->second.mvp, mvp, 64))) {       // (unchanged on the screen: left as it is: the HUD's items)
+#ifdef ARCADE_XR      // [xr] (in the headset a thing in the arena has to have its place there even when it hasn't moved: hands, men to hit and to hold)
+            const bool stay = !s.persp;
+#else
+            const bool stay = true;
+#endif
+            if (cur.ok && !(stay && pv != xf_prev_.end() && !std::memcmp(pv->second.mvp, mvp, 64))) {       // (unchanged on the screen: left as it is: the HUD's items)
                 x.kind = 1; x.b = cur.d; x.a = cur.d;
                 if (pv != xf_prev_.end() && pv->second.ok && pv->second.d.sign == cur.d.sign) { x.a = pv->second.d; xf_matched_++; }
                 // (2026-11-13, agent "perf": the matrix put back together and compared only for the [view] line's "worst
@@ -1119,6 +1127,20 @@ int arcade_view_toggle_window() { const int v = arcade_view::pic_window.load() ?
 std::unique_ptr<ultramodern::renderer::RendererContext> arcade_view_make_renderer() { return std::make_unique<NativeRenderer>(); }
 int arcade_view_window_mode() { return arcade_view::pic_window.load(); }       // (0 a window, 1 all of the screen)
 // (the game leaves out what's far enough past the picture's sides: wider, further)
-double arcade_view_cull_scale() { return std::max(1.0, double(arcade_view::SHAPES[arcade_view::pic_shape.load()]) / (4.0 / 3.0)); }
+#ifdef ARCADE_XR
+#include "arcade_xr.h"
+#endif
+bool arcade_view_whole_scene() {      // (nothing at all is left out)
+#ifdef ARCADE_XR
+    return arcade_xr_tabletop();
+#else
+    return false;
+#endif
+}
+double arcade_view_cull_scale() {
+#ifdef ARCADE_XR
+    if (arcade_xr_tabletop()) return 4.0;      // [xr] (the ring on the table is seen whole, whatever the game's camera looks at)
+#endif
+    return std::max(1.0, double(arcade_view::SHAPES[arcade_view::pic_shape.load()]) / (4.0 / 3.0)); }
 // (for a crash report: the graphics card's state: the backend says)
 extern "C" void wcw_gpu_status(char* out, size_t size) { arcade_view::picture_status(out, size); }

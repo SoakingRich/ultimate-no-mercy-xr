@@ -12,7 +12,7 @@
 //
 // Include this AFTER FFmpeg's headers and before any use of its functions. To add a function the game starts to use: its name in
 // ARCADE_FFMPEG_FUNCTIONS and one #define at the bottom. Forgetting either fails to LINK ("undefined reference"), never at run time.
-#if defined(ARCADE_FFMPEG_LAZY) && !defined(_WIN32)
+#if defined(ARCADE_FFMPEG_LAZY) && (!defined(_WIN32) || defined(ARCADE_FFMPEG_NONE))      // (NONE: built with the headers alone; load() always says no)
 #include <string>
 
 #define ARCADE_FFMPEG_FUNCTIONS(X) \

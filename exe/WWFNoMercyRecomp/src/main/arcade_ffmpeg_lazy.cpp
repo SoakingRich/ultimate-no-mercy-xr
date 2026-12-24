@@ -1,6 +1,23 @@
 // [xplat 2026-11-12] FFmpeg loaded on first use on Linux, the Steam Deck and the Mac: see arcade_ffmpeg_lazy.h for why and how.
 // This file is the only one that sees FFmpeg's real function names; everything else calls through the table.
-#if defined(ARCADE_FFMPEG_LAZY) && !defined(_WIN32)
+#if defined(ARCADE_FFMPEG_NONE)
+#define ARCADE_FFMPEG_NO_REDIRECT
+extern "C" {
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/hwcontext.h>
+#include <libavutil/imgutils.h>
+#include <libavutil/opt.h>
+#include <libavutil/pixdesc.h>
+#include <libswresample/swresample.h>
+#include <libswscale/swscale.h>
+}
+#include "arcade_ffmpeg_lazy.h"
+namespace arcade_ffmpeg_lazy {
+Table table;
+bool load(std::string& why) { why = "this build has none"; return false; }
+}
+#elif defined(ARCADE_FFMPEG_LAZY) && !defined(_WIN32)
 #define ARCADE_FFMPEG_NO_REDIRECT
 #include <dlfcn.h>
 #include <cstdio>

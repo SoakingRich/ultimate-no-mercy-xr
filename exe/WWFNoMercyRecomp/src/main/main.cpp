@@ -17,6 +17,18 @@
 #include <chrono>
 #include <cctype>
 
+#include <cstdio>
+#include <cstdlib>
+#include <unistd.h>
+// Leaving before the game has started. On Android the sound's thread is running already, and exit() would take away what it uses.
+[[noreturn]] static void leave_now(int code) {
+    fflush(nullptr);
+#ifdef __ANDROID__
+    _exit(code);
+#else
+    exit(code);
+#endif
+}
 #define SDL_MAIN_HANDLED
 #include "SDL.h"
 #ifdef _WIN32
@@ -52,6 +64,12 @@
 // (the game has stopped: a thread caught in the runtime's own teardown faults now and then -- nothing is left to
 // lose, so the process just ends, no report)
 static std::atomic<bool> g_game_stopped{false};
+#ifdef ARCADE_XR
+#include "arcade_xr.h"
+#ifdef __ANDROID__
+#include <unistd.h>
+#endif
+#endif
 extern std::atomic_int wcw_viswaps_total;   // (ultramodern events.cpp: every game frame since boot)
 
 #ifdef _WIN32
@@ -61,9 +79,11 @@ extern std::atomic_int wcw_viswaps_total;   // (ultramodern events.cpp: every ga
 #pragma comment(lib, "winmm.lib") // timeBeginPeriod
 #include <io.h>
 #include <fcntl.h>
+#ifndef ARCADE_XR
 #include <dxgi1_4.h>
 #include <d3d12.h>
-#ifndef _MSC_VER
+#endif
+#if !defined(_MSC_VER) && !defined(ARCADE_XR)
 #include <guiddef.h>
 #include <dxguids.h> // (MinGW: the D3D12 interfaces' IDs for __uuidof)
 #endif
@@ -181,7 +201,7 @@ static void arcade_audio_filter_or_quit(std::span<const uint8_t> rom) {
     const std::string text = "The sound filter could not be read from the WWF No Mercy ROM: " + why +
         ".\n\nThis needs the WWF No Mercy (USA) ROM (Rev 1), unchanged. Put it in the game's roms folder and start it again.";
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Ultimate No Mercy", text.c_str(), nullptr);
-    exit(1);
+    leave_now(1);
 }
 
 // [relclean 2026-11-19] The runtime's stand-in video mode (the picture before the game starts: libultra's NTSC LAN1 mode, the
@@ -203,7 +223,7 @@ static void arcade_vi_mode_or_quit(std::u8string& game_id) {
     const std::string text = "The video mode could not be read from the WWF No Mercy ROM: " + why +
         ".\n\nThis needs the WWF No Mercy (USA) ROM (Rev 1), unchanged. Put it in the game's roms folder and start it again.";
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Ultimate No Mercy", text.c_str(), nullptr);
-    exit(1);
+    leave_now(1);
 }
 
 static void six_engine_init(uint8_t* rdram, recomp_context* ctx) {
@@ -380,7 +400,7 @@ static void standalone_select_rom(std::u8string& game_id) {
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Ultimate No Mercy", utext.c_str(), nullptr);
 #endif
     fprintf(stderr, "[standalone] no ROM\n");
-    exit(1);
+    leave_now(1);
 }
 #endif
 
@@ -399,6 +419,9 @@ ultramodern::gfx_callbacks_t::gfx_data_t create_gfx() {
     SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
 #endif
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+#ifdef __ANDROID__
+    SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);      // ([xr] no window on the headset: the picture is OpenXR's)
+#endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK) > 0) {
         exit_error("Failed to initialize SDL2: %s\n", SDL_GetError());
     }
@@ -659,8 +682,43 @@ static void update_virtual_pads() {
     }
 }
 
+#ifdef ARCADE_XR
+// [xr] The Touch controllers are a pad of SDL's, so the game's own pad code (arcade_pads.cpp, recompinput) reads them as any other.
+static void update_xr_pad() {
+    ArcadeXrPad p; arcade_xr_pad(p); static SDL_Joystick* joy = nullptr; static bool tried = false;
+    if (!p.connected) return;
+    if (!joy) {
+        if (tried) return;
+        tried = true;
+        const int dev = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, SDL_CONTROLLER_AXIS_MAX, SDL_CONTROLLER_BUTTON_MAX, 0);
+        if (dev >= 0) joy = SDL_JoystickOpen(dev);
+        fprintf(stderr, "[xr] the Touch controllers are pad device %d%s%s\n", dev, joy ? "" : ": ", joy ? "" : SDL_GetError());
+        if (!joy) return;
+    }
+    for (int b = 0; b < 15; b++) SDL_JoystickSetVirtualButton(joy, b, p.button[b] ? SDL_PRESSED : SDL_RELEASED);
+    for (int a = 0; a < 6; a++) SDL_JoystickSetVirtualAxis(joy, a, p.axis[a]);
+}
+extern uint8_t* g_ww_rdram;
+bool arcade_in_match() {       // (a match, or the attract mode's: the same test as arcade_speed_policy's)
+    if (!g_ww_rdram) return false;
+    const int32_t mode = *reinterpret_cast<const volatile int32_t*>(g_ww_rdram + (0x800457A0u - 0x80000000u));
+    const uint16_t frames = *reinterpret_cast<const volatile uint16_t*>(g_ww_rdram + ((0x801532C0u ^ 2u) - 0x80000000u));
+    return (mode == -2 || mode == -6) && frames != 0xFFFF;
+}
+int arcade_entrance_step() {   // (six steps a man: 1-2 set up, 3-6 he walks the ramp; lifted.cpp run_entrance_step. NM_ENTRANCE_STEP, mod/src/arcade.h)
+    if (!g_ww_rdram || *reinterpret_cast<const volatile int32_t*>(g_ww_rdram + 0x457A0u) != 0) return 0;
+    const int32_t s = *reinterpret_cast<const volatile int32_t*>(g_ww_rdram + 0xA872Cu); return s >= 1 && s <= 24 ? s : 0;
+}
+bool arcade_match_paused() {   // (NM_MATCH_PAUSED, mod/src/arcade.h: s16)
+    return g_ww_rdram && *reinterpret_cast<const volatile int16_t*>(g_ww_rdram + ((0x80151EDCu ^ 2u) - 0x80000000u)) != 0;
+}
+#endif
+
 int arcade_view_window_mode();
 void update_gfx(void*) {
+#ifdef ARCADE_XR
+    update_xr_pad();
+#endif
     { static int was = 0; const int now = arcade_view_window_mode();      // (the operator menu's PICTURE page: a window, or all of the screen)
       if (now != was && window && !nm_headless()) { was = now; SDL_SetWindowFullscreen(window, now ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0); } }
     update_virtual_pads();
@@ -773,6 +831,10 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
     // [arcade] 2026-11-10: a folder wrestler's theme (or his video's own sound) from a common-format file, mixed in the same
     // way. Not in the tests' fast-forward: the game makes its sound n times as fast there and nothing plays it.
     if (fast_forward_speed() <= 1) arcade_media_mix(buf.data(), sample_count / 2, g_sample_rate, volume);
+#ifdef ARCADE_XR
+    arcade_xr_sound(buf.data(), sample_count / 2, g_sample_rate);
+    if (arcade_xr_away()) std::fill(buf.begin(), buf.end(), int16_t(0));   // [xr] no picture in the headset: no sound either
+#endif
     // QA: WCW_AUDIO_RECORD=file keeps everything that goes to the speakers, as raw 16-bit stereo, so a test can check that
     // a sound really played.
     {
@@ -1225,6 +1287,13 @@ int main(int argc, char** argv) {
     // Program identity. The program id names the config/save folder
     // (%LOCALAPPDATA%\NoMercyRecompiled on Windows) — keep it matched to the exe name.
     // Set before anything that resolves the app folder (logging below, config path later).
+#ifdef __ANDROID__
+    {   // ([xr] the log: game.log in the app's folder)
+        const std::string log = arcade::platform::utf8(arcade::program_folder() / "game.log");
+        if (freopen(log.c_str(), "w", stderr)) dup2(fileno(stderr), fileno(stdout));
+        std::error_code ec; std::filesystem::current_path(arcade::program_folder(), ec);
+    }
+#endif
 #ifdef _WIN32
     wcw_setup_logging(show_console);
     crash_report_init(arcade::app_folder());
@@ -1269,7 +1338,7 @@ int main(int argc, char** argv) {
         }
     }
 #endif
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(ARCADE_XR)
     // WORKAROUND: the first DXGI factory + D3D12 device creation must happen on the main
     // thread, or they fast-fail (0xC0000409) when RT64 first touches them on the game
     // thread. (BMHero avoids this because its launcher UI creates a render context on the
@@ -1492,7 +1561,11 @@ int main(int argc, char** argv) {
     ultramodern::input::callbacks_t input_callbacks{
         .poll_input = recompinput::poll_inputs,
         .get_input = get_n64_input_for_mods,
+#ifdef ARCADE_XR
+        .set_rumble = [](int controller, bool on) { if (controller == 0) arcade_xr_motor(on); recompinput::set_rumble(controller, on); },
+#else
         .set_rumble = recompinput::set_rumble,
+#endif
         .get_connected_device_info = get_connected_device_info,
     };
     // update_rumble runs every VI to ramp/decay the host controller's rumble motor toward the
@@ -1838,5 +1911,8 @@ int main(int argc, char** argv) {
     // then the crash, its report empty).
     fflush(stdout);
     fflush(stderr);
+#if defined(ARCADE_XR) && defined(_WIN32)
+    TerminateProcess(GetCurrentProcess(), 0);   // [xr] (_Exit still waits for the libraries' own endings, and an OpenXR runtime's can hang)
+#endif
     std::_Exit(0);
 }

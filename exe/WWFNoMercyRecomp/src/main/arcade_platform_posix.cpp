@@ -17,6 +17,9 @@ std::filesystem::path arcade::platform::executable_path() {
     if (_NSGetExecutablePath(here, &size) != 0) return {};
     std::error_code ec; const auto real = std::filesystem::canonical(here, ec);      // (it may be a link inside the .app)
     return ec ? std::filesystem::path(here) : real;
+#elif defined(__ANDROID__)
+    // ([xr] no program file of its own: the game's folder is the app's, which quest/java's SDLActivity names)
+    const char* home = getenv("NM_HOME"); return std::filesystem::path(home && home[0] ? home : ".") / "Ultimate No Mercy";
 #else
     std::error_code ec; const auto here = std::filesystem::read_symlink("/proc/self/exe", ec);
     return ec ? std::filesystem::path() : here;

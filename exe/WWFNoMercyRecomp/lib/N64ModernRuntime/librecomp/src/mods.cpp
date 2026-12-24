@@ -1,3 +1,10 @@
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <unordered_set>
+#include <cstdint>
+extern "C" { uint32_t recomp_arcade_mod_address = 0; }      // (where Ultimate No Mercy's own mod was put)
 #include <span>
 #include <fstream>
 #include <sstream>
@@ -230,25 +237,61 @@ private:
     uint32_t api_version;
 };
 
-void unprotect(void* target_func, uint64_t* old_flags) {
-    // Align the address to a page boundary.
-    uintptr_t page_start = (uintptr_t)target_func;
-    int page_size = getpagesize();
-    page_start = (page_start / page_size) * page_size;
+// The pages a patch touches: it can start at the end of one and run into the next.
+// (That was a write fault on ARM64, where a patch is 16 bytes long and functions are 4-byte aligned.)
+static constexpr size_t patch_span = 16;
+static void patch_failed(const char* what) {
+    fprintf(stderr, "[mods] the system doesn't let the game's code be patched (%s): %s\n", what, strerror(errno));
+    fflush(stderr);
+}
 
-    int result = mprotect((void*)page_start, page_size, PROT_READ | PROT_WRITE);
+#if defined(__ANDROID__)
+// Android doesn't let an app (one for Android 10 or later) run code it has changed in an installed library: SELinux's execmod.
+// Memory of its own it may both write and run (execmem). So the first patch on a page puts a copy of that page, in such memory,
+// in the library's place; mremap does that in one step, and the page can be run all the while, by any thread.
+static void own_page(uintptr_t page, uintptr_t page_size) {
+    static std::mutex owned_mutex;
+    static std::unordered_set<uintptr_t> owned;
+    std::lock_guard<std::mutex> lock(owned_mutex);
+    if (owned.contains(page)) {
+        return;
+    }
+    void* copy = mmap(nullptr, page_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (copy == MAP_FAILED) { patch_failed("mmap"); return; }
+    memcpy(copy, reinterpret_cast<void*>(page), page_size);
+    if (mprotect(copy, page_size, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) { patch_failed("mprotect"); return; }
+    __builtin___clear_cache(static_cast<char*>(copy), static_cast<char*>(copy) + page_size);
+    if (mremap(copy, page_size, page_size, MREMAP_MAYMOVE | MREMAP_FIXED, reinterpret_cast<void*>(page)) == MAP_FAILED) { patch_failed("mremap"); return; }
+    __builtin___clear_cache(reinterpret_cast<char*>(page), reinterpret_cast<char*>(page) + page_size);
+    owned.insert(page);
+}
+#endif
+
+void unprotect(void* target_func, uint64_t* old_flags) {
+    const uintptr_t page_size = static_cast<uintptr_t>(getpagesize());
+    const uintptr_t first = reinterpret_cast<uintptr_t>(target_func) / page_size * page_size;
+    const uintptr_t last = (reinterpret_cast<uintptr_t>(target_func) + patch_span - 1) / page_size * page_size;
     *old_flags = 0;
-    (void)result;
+#if defined(__ANDROID__)
+    for (uintptr_t page = first; page <= last; page += page_size) {
+        own_page(page, page_size);
+    }
+#else
+    if (mprotect(reinterpret_cast<void*>(first), last - first + page_size, PROT_READ | PROT_WRITE) != 0) { patch_failed("mprotect"); }
+#endif
 }
 
 void protect(void* target_func, uint64_t old_flags) {
-    // Align the address to a page boundary.
-    uintptr_t page_start = (uintptr_t)target_func;
-    int page_size = getpagesize();
-    page_start = (page_start / page_size) * page_size;
-
-    int result = mprotect((void*)page_start, page_size, PROT_READ | PROT_EXEC);
-    (void)result;
+    (void)old_flags;
+#if !defined(__ANDROID__)
+    const uintptr_t page_size = static_cast<uintptr_t>(getpagesize());
+    const uintptr_t first = reinterpret_cast<uintptr_t>(target_func) / page_size * page_size;
+    const uintptr_t last = (reinterpret_cast<uintptr_t>(target_func) + patch_span - 1) / page_size * page_size;
+    if (mprotect(reinterpret_cast<void*>(first), last - first + page_size, PROT_READ | PROT_EXEC) != 0) { patch_failed("mprotect"); }
+#endif
+    // ARM cores don't see new instructions by themselves: without this they can go on running the old ones.
+    char* start = reinterpret_cast<char*>(target_func);
+    __builtin___clear_cache(start, start + patch_span);
 }
 #endif
 
@@ -2982,6 +3025,7 @@ recomp::mods::CodeModLoadError recomp::mods::ModContext::init_mod_code(uint8_t* 
                 MEM_B(i, (gpr)cur_section_addr) = binary_data[section.rom_addr + i];
             }
             mod.section_load_addresses[section_index] = cur_section_addr;
+            if (section_index == 0 && mod.manifest.mod_id == "nomercy_arcade") recomp_arcade_mod_address = (uint32_t)cur_section_addr;
             // Calculate the bss section's address based on the size of this section.
             cur_section_addr += section.size;
             // Zero the bss section.

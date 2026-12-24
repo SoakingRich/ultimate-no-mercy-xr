@@ -38,6 +38,10 @@
 #pragma GCC optimize ("wrapv")
 #endif
 #include "lift_call.h"
+#ifdef ARCADE_XR
+#include <cstdio>
+static bool xr_sent_by_slap;      // [xr] the referee went down to his count by a slap of the mat, not by C-left
+#endif
 
 
 // ---- For functions that don't keep to the N64's calling rules (tools/lift/abi.py) ----
@@ -138,6 +142,18 @@ extern "C" void func_80002268(uint8_t* rdram, recomp_context* ctx);
 extern "C" void func_800022D8(uint8_t* rdram, recomp_context* ctx);
 extern "C" void func_80002400(uint8_t* rdram, recomp_context* ctx);
 extern "C" void func_800024F8(uint8_t* rdram, recomp_context* ctx);
+bool arcade_view_whole_scene();      // (arcade_view.cpp)
+#ifdef ARCADE_XR
+void arcade_xr_walk_in(int slot, int phase, bool lock); bool arcade_xr_live_entrances(); bool arcade_xr_hold_match();      // (arcade_view_openxr.cpp)
+int arcade_xr_target(int slot, int state); bool arcade_xr_slap(int slot); bool arcade_xr_to_count(int slot); void arcade_xr_cannot_count(int slot, int target, int state, int flags, int area, int control, int rules, int under); void arcade_xr_counted(int slot, int count, int phase, bool out, bool ropes); int arcade_xr_strike_hand(int slot); int arcade_xr_touch_hand(); int arcade_xr_grab(int slot);
+int arcade_xr_doll_wants(int slot, bool* put, float* x, float* z, bool* low, int* turn, bool* face_down); void arcade_xr_doll_taken(int slot, int state); bool arcade_xr_doll_tied(int state); int arcade_xr_doll_hurt(int slot, int man, int* sound); void arcade_xr_doll_hurt_done(int man, int damage, int stamina); void arcade_xr_lost(int slot, int state, int target, int now_); bool arcade_xr_hulked(int slot); void arcade_xr_shrugged(int slot, int state, int stamina); int arcade_xr_touch(int slot); void arcade_xr_touched(int slot, int man, int before, int after);
+bool arcade_xr_lay(int slot); int arcade_xr_lay_one(int n, float* at); int arcade_xr_weapon(int slot, float* v); int arcade_xr_weapon_hit(int slot, int* hard); bool arcade_xr_pull(int slot, bool take); void arcade_xr_weapon_did(int what, int object, int kind, int bits); bool arcade_xr_free_weapons(); bool arcade_xr_rumble_again(); void arcade_xr_hud_empty(int panel, int controller); void arcade_xr_rumble_flags(int live, int mode, int size, int ring, int every); extern "C" uint32_t recomp_arcade_mod_address; void arcade_xr_rumble_did(int slot, bool in, int who, int next, int of);
+#else
+static inline bool arcade_xr_live_entrances() { return false; }
+static inline bool arcade_xr_hold_match() { return false; }
+static inline bool arcade_xr_pull(int, bool) { return false; }
+static inline bool arcade_xr_free_weapons() { return false; }
+#endif
 extern "C" void func_800025B0(uint8_t* rdram, recomp_context* ctx);
 extern "C" void func_80002730(uint8_t* rdram, recomp_context* ctx);
 extern "C" void func_80002FA4(uint8_t* rdram, recomp_context* ctx);
@@ -20177,7 +20193,7 @@ void queue_draw_objects_by_tag(recomp_context* ctx, s32 buffer, s32 tag, s32 kin
                     draw_group_count = GAME_VAR(draw_group_count);
                     GAME_ARRAY_AS(draw_build_queue, (draw_group_count * 4), P<s32>) = node;
                     if (node_value == 1) {
-                        if ((lift_call<s32>(ctx, n64::draw_node_in_view)((s32) node) << 0x10) != 0) {
+                        if (arcade_view_whole_scene() || (lift_call<s32>(ctx, n64::draw_node_in_view)((s32) node) << 0x10) != 0) {      // ([xr] the ring on the table: what's behind the game's camera too)
                             if (node != NULL) {
                                 do {
                                     unused = lift_call<f32>(ctx, n64::gu_mtx_float_to_fixed)(M2C_FIELD(node, P<s32> , 4) + 0x9C, (s32) (node + matrix_offset));
@@ -33604,6 +33620,9 @@ void play_wrestler_sound(recomp_context* ctx, s32 slot, u32 sound) {
     s32 slot_mute_byte;
     s32 voice_table_byte;
 
+#ifdef ARCADE_XR
+    { static const bool say = getenv("NM_XR_SOUNDS") != nullptr; if (say) fprintf(stderr, "[sound] man %d: %X, state %d\n", (int) (s16) slot, (unsigned) (sound & 0xFFFF), (int) WRESTLER(((s32) (s16) slot) * 0x358 + field::var::wrestlers, state)); }
+#endif
     if ((s32) (((s32) (s16) sound) < 0x100) == 0) {
         slot_2 = (s32) (s16) slot;
         slot_mute_byte = GAME_TABLE(slot_human_flags, slot_2);
@@ -58317,6 +58336,16 @@ void run_front_end(recomp_context* ctx) {
 // Random-tested: 200000 plain random inputs, all instructions reached, no difference.
 void run_match(recomp_context* ctx) {
     LiftFrame frame(ctx, 0x58);
+#ifdef ARCADE_XR
+    // [xr] the controllers as a Royal Rumble started, back when it's over: the player may have come back in another's place (run_wrestler_state_step, below),
+    // and a REMATCH takes them as they were left. An empty place is the computer's, as the mod leaves it (arcade_xr_rumble_set_up finds it by its man)
+    struct Pads {
+        s32 was[6];
+        static s32& at(s32 k) { return *(s32*) (lift_rdram + (0x8054B7A0u + 4 * k - 0x80000000u)); }
+        Pads() { for (s32 k = 0; k < 6; k++) was[k] = at(k); }
+        ~Pads() { if (GAME_VAR(match_flags) & 0x4000) for (s32 k = 0; k < 6; k++) at(k) = was[k] < 0 ? 0 : was[k]; }
+    } pads;
+#endif
     frame.keep(0x40, ctx->r16);
     frame.keep(0x50, ctx->r31);
     frame.keep(0x4C, ctx->r19);
@@ -58505,6 +58534,7 @@ block_37:
                 player = GAME_VAR(match_pause_requester);
                 run_pause_menu_result = lift_call<s32>(ctx, n64::run_pause_menu)((s32) player);
                 GAME_VAR(match_paused) = run_pause_menu_result;
+                if ((s16) run_pause_menu_result == 0 && arcade_xr_hold_match()) { GAME_VAR(match_paused) = 1; }      // ([xr] the headset's own menu)
                 run_pause_menu_result_2 = (s32) (s16) run_pause_menu_result;
                 if (run_pause_menu_result_2 >= 2) {
                     if (run_pause_menu_result_2 != 2) {
@@ -73340,6 +73370,33 @@ void run_wrestler_state_step(recomp_context* ctx, s32 slot) {
     s32 temp_v0_28;
     s32 controls_held;
 
+#ifdef ARCADE_XR
+    {   // [xr] the man the player looks at is the one he's after (what C-right does, retarget_nearest_wrestler); and a strong strike by the player's left hand is the one with the stick held (0xBC, not 0xBA)
+        const s32 me = slot * 0x358 + field::var::wrestlers;
+        if (const int want = arcade_xr_target(slot, WRESTLER(me, state)); want >= 0 && want != slot && want != (s32) WRESTLER(me, partner_slot_c)) WRESTLER(me, target_slot) = want;
+        if (WRESTLER(me, state) == 35 && WRESTLER(me, phase) == 0) if (const int hand = arcade_xr_strike_hand(slot); hand >= 0) WRESTLER(me, attack_input) = (u8) ((WRESTLER(me, attack_input) & ~0x30) | (hand == 0 ? 0x20 : 0));
+        // weapons: three put on the mat as the match begins, if the player asked for them (as set_up_match_objects puts a backstage area's)
+        if ((WRESTLER(me, area_bits) & 1) && arcade_xr_lay(slot)) {
+            s32 pool[32], n_pool = 0; for (s32 i = 0; i < 31; i++) { const s32 k = M2C_FIELD(0x8014E064 + i, P<s8> , 0); if (k < 0) break; if (k != 0xE && k != 0x16 && weapon_kind_unlocked(k) != 0) pool[n_pool++] = k; }
+            for (s32 n = 0; n < 3 && n_pool > 0; n++) {
+                float at[3]; s32 k = arcade_xr_lay_one(n, at); if (k < 0) k = pool[(u32) lift_call<s32>(ctx, n64::random_0_to_999)() % (u32) n_pool];
+                const s32 o = lift_call<s32>(ctx, n64::find_free_match_object)(); if (o < 0) break; lift_call<s32>(ctx, n64::reset_match_object)(o); const s32 q = o * 0xB4 + field::var::match_objects;
+                MATCH_OBJECT(q, holder) = k; MATCH_OBJECT(q, kind) = k; MATCH_OBJECT(q, flags) = (u16) 4; MATCH_OBJECT(q, tip_count) = 0x2710; MATCH_OBJECT(q, x) = at[0]; MATCH_OBJECT(q, y) = M2C_FIELD(me, P<f32> , 0x100) + at[1]; MATCH_OBJECT(q, z) = at[2];
+                MATCH_OBJECT(q, angle_5c) = (s32) (lift_call<s32>(ctx, n64::random_0_to_999)() * 4 - 0x800); MATCH_OBJECT(q, velocity_y) = -5.25f; MATCH_OBJECT(q, unknown_80) = -1.75f; arcade_xr_weapon_did(0, o, k, 0);
+            }
+        }
+        // a weapon taken up by hand, let go or thrown: the game's own hand-over (wrestler_state_145_pick_up_object's, wrestler_state_143_throw_weapon's) without its animation
+        float v[3]; const int want = arcade_xr_weapon(slot, v);
+        if (want >= 100 && want < 106 && !(WRESTLER(me, held_flags) & 1)) {
+            const s32 o = want - 100, q = o * 0xB4 + field::var::match_objects;
+            if (MATCH_OBJECT(q, held_by) == -1 && (MATCH_OBJECT(q, flags) & 4) && !(MATCH_OBJECT(q, flags) & 0x4000)) { WRESTLER(me, ladder) = o; (void) lift_call<s32>(ctx, n64::give_wrestler_object)(me, 8); arcade_xr_weapon_did(1, o, MATCH_OBJECT(q, kind), WRESTLER(me, held_flags)); }
+        } else if ((want == 2 || want == 3) && (WRESTLER(me, held_flags) & 1)) {
+            const s32 o = WRESTLER(me, ladder), q = o * 0xB4 + field::var::match_objects; lift_call<s32>(ctx, n64::release_held_object)(me, want);
+            if (want == 3) { MATCH_OBJECT(q, velocity_x) = v[0]; MATCH_OBJECT(q, velocity_y) = v[1]; MATCH_OBJECT(q, velocity_z) = v[2]; MATCH_OBJECT(q, gravity) = -v[0] * 0.0133333f; MATCH_OBJECT(q, unknown_84) = -v[2] * 0.0133333f; }
+            arcade_xr_weapon_did(want, o, MATCH_OBJECT(q, kind), MATCH_OBJECT(q, flags));
+        }
+    }
+#endif
     slot_offset = slot * 0x358;
     GAME_VAR(step_slot) = slot;
     target_slot = M2C_FIELD((s32) (slot_offset + 0x80180000), P<s32> , -0x108);
@@ -73535,12 +73592,81 @@ void run_wrestler_state_step(recomp_context* ctx, s32 slot) {
     his_record_35 = GAME_VAR(step_his_record);
     lift_out_v1 = his_record_35;
     WRESTLER(his_record_35, travel_angle) = angle_to;
+#ifdef ARCADE_XR
+    {   // [xr] a hand closed at the crowd's wall or the steps: C-left pressed toward it (try_object_wall_action)
+        const s32 me = slot * 0x358 + field::var::wrestlers, wall = (s32) WRESTLER_AS(me, nearest_wall, s32);
+        if (WRESTLER(me, state) == 1 && wall != 0 && (WALL_RECORD(wall, flags) & 0x20) && arcade_xr_pull(slot, true)) { GAME_VAR(step_controls_pressed) |= 2; GAME_VAR(step_controls_held) |= WRESTLER(me, apron_stick_bits); }
+    }
+#endif
     his_record_36 = GAME_VAR(step_his_record);
     state_offset = (s32) WRESTLER(his_record_36, state) * 4;
     lift_out_v0 = state_offset;
     lift_out_v0 = GAME_TABLE(wrestler_state_step_handlers, state_offset);
     lift_out_a0 = field::var::step_slot;
     unused_10 = lift_call<s32>(ctx, lift_pointer<2>)();
+#ifdef ARCADE_XR
+    // [xr] the player's fist has touched a man: the light strike's own move (0xAC, the near one) and its hit, without its wind-up (wrestler_state_34_striking's phases 1 and 2)
+    if (const int man = arcade_xr_touch(slot); man >= 0) {
+        const s32 me = slot * 0x358 + field::var::wrestlers, him = man * 0x358 + field::var::wrestlers; const s32 before = WRESTLER(him, state);
+        (void) lift_call<s32>(ctx, n64::start_moveset_entry)(me, slot, arcade_xr_touch_hand() == 0 ? 0xAD : 0xAC);      // (the left hand: the near one with the stick held)
+        lift_call<s32>(ctx, n64::apply_strike_to_target)(me, man, 1);
+        arcade_xr_touched(slot, man, before, WRESTLER(him, state));
+    }
+    // [xr] (a test, NM_XR_WHIP: the other man, once he has hold of the player's, whips him)
+    { static const bool test = getenv("NM_XR_WHIP") != nullptr; const s32 me = slot * 0x358 + field::var::wrestlers; static int held; if (test && slot >= 0 && slot < 4 && M2C_FIELD((s32) (0x8054B7A0 + 4 * slot), P<s32> , 0) == 1) {
+        if (WRESTLER(me, state) != 82) held = 0; else if (const s32 o = WRESTLER(me, target_slot); ++held > 12 && o >= 0 && o < 6 && WRESTLER((s32) (o * 0x358 + field::var::wrestlers), state) == 81) { held = 0; lift_call<s32>(ctx, n64::set_pair_states)((s32) (o * 0x358 + field::var::wrestlers), 11, me, 12); } } }
+    // [xr] the ragdoll playground: a man in the player's hands. 1: held, falling or getting up: he stands (1) and nobody can touch him; whatever he was in is cut short, for
+    // the man he was in it with too. 2: he lies where the ragdoll does (49) till it gets up, for pins and all else that's done to a lying man; once that happens he's the game's
+    if (slot >= 0 && slot < 6) {
+        static s32 is_[6]; bool put = false, low = false, face_down = false; float x = 0, z = 0; int turn = -1; const s32 w = slot * 0x358 + field::var::wrestlers, want = arcade_xr_doll_wants(slot, &put, &x, &z, &low, &turn, &face_down), state_ = WRESTLER(w, state); s32& is = is_[slot];
+        if (want && !is) {
+            if (WRESTLER(w, held_flags) & 1) lift_call<s32>(ctx, n64::release_held_object)(w, 3);
+            for (s32 k = 0; k < 6; k++) { const s32 o = k * 0x358 + field::var::wrestlers; if (k != slot && M2C_FIELD(o, P<s16> , 0xA0) > 0 && WRESTLER(o, target_slot) == slot && arcade_xr_doll_tied(WRESTLER(o, state)) && arcade_xr_doll_tied(state_)) lift_call<s32>(ctx, n64::set_state_letting_go)(o, 48); }
+        }
+        if (put) {
+            M2C_FIELD(w, P<f32> , 0xFC) = x; M2C_FIELD(w, P<f32> , 0x104) = z; M2C_FIELD(w, P<f32> , 0x120) = x; M2C_FIELD(w, P<f32> , 0x128) = z; if (turn >= 0) WRESTLER(w, facing) = turn;
+            const f32 y = low ? 0.0f : 90.0f; if (const f32 off = (f32) WRESTLER(w, y) - y; off > 40 || off < -40 || !(WRESTLER(w, area_bits) & (low ? 4 : 1))) { WRESTLER(w, y) = y; M2C_FIELD(w, P<f32> , 0x124) = y; WRESTLER(w, area_bits) = (u16) (low ? 4 : 1); }
+        }
+        if (want == 1) { if (state_ != 1) lift_call<s32>(ctx, n64::set_state_letting_go)(w, 1); WRESTLER(w, flags_80) = (u16) (WRESTLER(w, flags_80) | 0xC0); is = 1; }
+        else if (want == 2 && is != 2) { WRESTLER(w, flags_8a) = (u16) ((WRESTLER(w, flags_8a) & ~1) | (face_down ? 1 : 0)); WRESTLER(w, ended_pose) = face_down ? 0x2F : 0x2E; lift_call<s32>(ctx, n64::set_state_letting_go)(w, 49); is = 2; }
+        else if (want == 2) { if (state_ != 49) { is = 0; arcade_xr_doll_taken(slot, state_); } else { if (WRESTLER(w, phase) >= 3) { WRESTLER(w, down_timer) = 60; if (WRESTLER(w, phase) > 3) WRESTLER(w, phase) = 3; } WRESTLER(w, state_counter) = (u16) (WRESTLER(w, state_counter) & ~1); } }
+        else { if (is == 2 && state_ == 49) lift_call<s32>(ctx, n64::set_state_letting_go)(w, 1); is = 0; }
+    }
+    // [xr] hulked up: a blow hurts him but doesn't move him (his hit and stagger states end as they begin; grapples still work on him)
+    if (arcade_xr_hulked(slot)) { const s32 w = slot * 0x358 + field::var::wrestlers, at = WRESTLER(w, state); if (at == 45 || at == 51 || at == 53) { lift_call<s32>(ctx, n64::set_state_letting_go)(w, 1); arcade_xr_shrugged(slot, at, WRESTLER(w, stamina)); } }
+    // [xr] the ragdoll playground: what the player's blows and throws cost a man (add_to_stamina), and their sounds
+    for (s32 k = 0; k < 6; k++) { int sound = 0; const int cost = arcade_xr_doll_hurt(slot, k, &sound); if (sound) lift_call<s32>(ctx, n64::play_wrestler_sound)(k, sound); if (cost > 0) { const s32 him = k * 0x358 + field::var::wrestlers; lift_call<s32>(ctx, n64::add_to_stamina)(him, -cost, 0); arcade_xr_doll_hurt_done(k, cost, WRESTLER(him, stamina)); } }
+    {   // [xr] a Royal Rumble the player's man is thrown out of: the first controller lets go of him before the match is asked whether it's over (func_80116CDC: his
+        // bit at +0x94), so that it goes on, and takes the next man to walk in (wrestler_state_163_rumble_entrant_walk_in) once he's the one he's to be
+        static bool waiting; static s32 kept = -1, kept_who, called; const bool on = (GAME_VAR(match_flags) & 0x4000) && arcade_xr_rumble_again(); s32 mine = -1;
+        if (!on || GAME_VAR(rumble_next_entrant) < called) { waiting = false; kept = -1; } called = GAME_VAR(rumble_next_entrant);      // (another match)
+        auto pad = [](s32 k) { return 0x8054B7A0 + 4 * k; }; auto man_ = [](s32 k) { return (s32) (k * 0x358 + field::var::wrestlers); };
+        if (on) for (s32 k = 0; k < 6; k++) if (M2C_FIELD(pad(k), P<s32> , 0) == 1) mine = k;
+        if (mine < 0 && kept >= 0) {      // (the walk-in's end makes every entrant the computer's: the player's again, unless he's out or another's in his place)
+            const s32 w = man_(kept); if (M2C_FIELD(w, P<s16> , 0xA0) == kept_who && !(WRESTLER(w, match_flags) & 1)) { M2C_FIELD(pad(kept), P<s32> , 0) = 1; WRESTLER(w, control_flags) = (u8) (WRESTLER(w, control_flags) & ~8); if (kept < 4) GAME_VAR(match_flags) &= ~(1 << kept); mine = kept; } else kept = -1;
+        }
+        if (mine >= 0) {
+            const s32 w = man_(mine); waiting = false; if (mine != kept) kept = -1;
+            if ((WRESTLER(w, match_flags) & 0x1FF8) && !(WRESTLER(w, match_flags) & 1) && GAME_VAR(rumble_next_entrant) < GAME_VAR(rumble_entrant_count)) {
+                M2C_FIELD(pad(mine), P<s32> , 0) = 0; WRESTLER(w, control_flags) = (u8) (WRESTLER(w, control_flags) | 8); if (mine < 4) GAME_VAR(match_flags) |= 1 << mine; waiting = true; kept = -1;
+                arcade_xr_rumble_did(mine, false, M2C_FIELD(w, P<s16> , 0xA0), GAME_VAR(rumble_next_entrant), GAME_VAR(rumble_entrant_count));
+            }
+        } else if (waiting) for (s32 k = 0; k < 6; k++) {
+            const s32 w = man_(k); if (WRESTLER(w, state) != 163 || M2C_FIELD(pad(k), P<s32> , 0) != 0 || (M2C_FIELD(w, P<u8> , 0xF1) & 1) || M2C_FIELD(w, P<s16> , 0xA0) <= 0 || M2C_FIELD(w, P<s16> , 0xA0) != M2C_FIELD(w, P<s16> , 0xD8)) continue;
+            M2C_FIELD(pad(k), P<s32> , 0) = 1; WRESTLER(w, control_flags) = (u8) (WRESTLER(w, control_flags) & ~8); if (k < 4) GAME_VAR(match_flags) &= ~(1 << k); waiting = false; kept = k; kept_who = M2C_FIELD(w, P<s16> , 0xA0);
+            arcade_xr_rumble_did(k, true, M2C_FIELD(w, P<s16> , 0xA0), GAME_VAR(rumble_next_entrant), GAME_VAR(rumble_entrant_count)); break;
+        }
+    }
+    // [xr] the weapon in the player's hand has touched a man: the swing's own move and hit (wrestler_state_38_39_weapon_strike's phases 0 and 1), as from its state, without its animation
+    int hard = 0; if (const int man = arcade_xr_weapon_hit(slot, &hard); man >= 0) {
+        const s32 me = slot * 0x358 + field::var::wrestlers, him = man * 0x358 + field::var::wrestlers; const s32 before = WRESTLER(him, state), mine = WRESTLER(me, state), as = hard ? 39 : 38;
+        if (WRESTLER(me, held_flags) & 1) {
+            (void) lift_call<s32>(ctx, n64::set_current_move)(me, hard ? 0x6C : 0x6B); WRESTLER(me, state) = as;
+            lift_call<s32>(ctx, n64::apply_strike_to_target)(me, man, 0x200); if (WRESTLER(me, state) == as) WRESTLER(me, state) = mine;
+            arcade_xr_touched(slot, man, before, WRESTLER(him, state));
+        }
+    }
+#endif
 }
 
 // Packs the 18 created Superstars (ordinal 0x54 + i: the Create-a-Wrestler edit buffers, IDs 0xB01-0xB12, mod/src/roster.c; four costumes through pack_costume_for_save (func_800E299C) at i x 0x114, the moveset through copy_moveset_to_save (func_800E2AC0) at 0x1368 + i x 0xDC, each with its checksum, then the whole 0x22E0 bytes' at +0x22E0) into the pak buffer and, with the save lock, writes it to the game's note on `channel` (find_game_note, write_save_to_pak). Result in 0x80104BC8. Caller controller_pak_page_run.
@@ -88703,7 +88829,8 @@ s32 match_play_on_hold(recomp_context* ctx) {
     men_count_gp = ((s32)ctx->r28);
     if (!(GAME_VAR(match_fade_flags) & 0x40)) {
         result = 1;
-        if (!(GAME_VAR(match_start_flags) & 2) && (!(GAME_VAR(match_lock_bits) & 0x800) || (result = 1, ((GAME_VAR(match_flags) & 0x21000) != 0)))) {
+        if (!(GAME_VAR(match_start_flags) & 2) && (!(GAME_VAR(match_lock_bits) & 0x800) || ((GAME_VAR(match_flags) & 0x4000) && arcade_xr_live_entrances())      // ([xr] a Royal Rumble entrant's walk-in: the others go on, as in the 0x21000 matches)
+            || (result = 1, ((GAME_VAR(match_flags) & 0x21000) != 0)))) {
             any_wrestler_changing_area = lift_call<s32>(ctx, n64::any_wrestler_changing_area)();
             result = 1;
             if (any_wrestler_changing_area == 0) {
@@ -159274,6 +159401,20 @@ block_21: ;
     *display_list = gfx_2;
 }
 
+#ifdef ARCADE_XR
+// [xr] A Royal Rumble the mod has forgotten is one of its own: a Team Battle (its team page isn't one of the screens that may lie between the select and the
+// match: mod/src/logic.c, "those don't let it go"), or a REMATCH. Its set-up, the hook as set_up_match_wrestlers returns, then did nothing: slots left empty
+// (the HUD's null pointer: the Quest's crash, 0.11), no one ever walking in. Told again here, just before. gm_live and rr_mode are where the shipped .nrm's
+// arcade_rr_match_setup (0xB5B88 in its binary) reads them; other mod builds have them elsewhere, so its settings beside them must make sense first
+static void arcade_xr_rumble_set_up() {
+    if ((GAME_VAR(match_flags) & 0x04404000) != 0x4000 || !recomp_arcade_mod_address) return;      // (a Rumble, and not the game's Survival)
+    auto at = [](u32 o) -> s32& { return *(s32*) (lift_rdram + (recomp_arcade_mod_address + o - 0x80000000u)); };
+    const s32 size = at(0x17568C), ring = at(0x175694), every = at(0x17569C); s32 &live = at(0x1BA5A0), &mode = at(0x1BA5D8);
+    static int said; if (said++ < 3) arcade_xr_rumble_flags(live, mode, size, ring, every);
+    if (size < 2 || size > 100 || ring < 2 || ring > 8 || every < 1 || every > 600 || live || mode) return;
+    for (s32 k = 2; k < 6; k++) if (M2C_FIELD(0x8054B7A0 + 4 * k, P<s32> , 0) == -1 || (k < 4 && M2C_FIELD(0x8053BCA0 + 4 * k, P<s32> , 0) == -1)) { live = 1; arcade_xr_rumble_flags(live, mode, 0, 0, 0); return; }
+}
+#endif
 // Puts a wrestler at his starting spot and place bits: an empty slot at the origin on the floor (+0x82 | 4); backstage areas (0x80159628 >= 20) from 0x80146474 by area and slot (+2 with flag 0x2000, 6 in a handicap match); run-in matches (0x1000) 0x80146528[slot] in the ring; tag / handicap (0x22000) 0x80146538 (odd slots on the apron, with rule 0x40 0x80146548, slot 2 of a handicap 0x8014652C); three-way / 0x4000 matches 0x80784A28. Called by func_80115000. (2026-11-12, names3: confirmed from the lifted C++: Superstar -1 goes to (0, 0, 0) with +0x82 | 4; venue >= 20 reads 0x80146474 + (venue - 20) x 0x24 + (slot + 2 (flag 0x2000) or + 6 (0x20000)) x 4.)
 // From the N64 function at 0x80115E54 (183 instructions).
 // Has gotos where m2c couldn't find the loop or the if: its structure is to be tidied by hand.
@@ -159303,6 +159444,9 @@ void place_wrestler_at_match_start(P<void> wrestler) {
     u32 var_v0_3;
     u32 match_flags_u32_2;
     u32 match_flags_u32;
+#ifdef ARCADE_XR
+    arcade_xr_rumble_set_up();
+#endif
 
     if (WRESTLER_AS(wrestler, superstar, s16) == -1) {
         area_bits = WRESTLER(wrestler, area_bits);
@@ -162879,7 +163023,15 @@ void read_slot_controls(recomp_context* ctx, s32 slot, s32 arg2) {
         temp_a0_2 = ((((temp_a1 * 4) - slot) * 4) - slot) * 8;
         if (GAME_TABLE(wrestler_control_flags, temp_a0_2) & 8) {
             temp_v1_3 = GAME_TABLE(wrestler_states, temp_a0_2);
-            if (temp_v1_3 != 0xA3) {
+            bool lost = false;
+#ifdef ARCADE_XR
+            {   // [xr] after nobody (-1), or a place no one has been in yet: the computer's readings of him go through his match data, a null pointer there (the Quest's crash, 0.22: ai_update_estimates). The first man there is instead; with none, it waits
+                const s32 w = slot * 0x358 + field::var::wrestlers, was = WRESTLER(w, target_slot); auto there = [&](s32 k) { const s32 o = k * 0x358 + field::var::wrestlers; return k >= 0 && k < 6 && WRESTLER_AS(o, match_info, s32) != 0; };
+                static const bool test = getenv("NM_XR_LOST") != nullptr; static int n_; if (test && ++n_ % 200 == 0) WRESTLER(w, target_slot) = -1;      // (a test)
+                static const bool bare = test && atoi(getenv("NM_XR_LOST")) == 2; if (slot < 6 && !bare && !there(WRESTLER(w, target_slot))) { s32 to = -1; for (s32 k = 0; k < 6 && to < 0; k++) if (k != slot && there(k) && M2C_FIELD((s32) (k * 0x358 + field::var::wrestlers), P<s16> , 0xA0) > 0) to = k; if (to >= 0) WRESTLER(w, target_slot) = to; lost = to < 0 || WRESTLER_AS(w, match_info, s32) == 0; arcade_xr_lost(slot, temp_v1_3, was, to); }
+            }
+#endif
+            if (temp_v1_3 != 0xA3 && !lost) {
                 do {
                     unused_2 = lift_call<s32>(ctx, n64::run_cpu_step)((s32) (s8) slot);
                 } while (GAME_TABLE(wrestler_0_flags_88, temp_a0_2) & 1);
@@ -175471,11 +175623,14 @@ void wrestler_state_163_rumble_entrant_walk_in(recomp_context* ctx, P<void> step
             if (phase_below_8 == 0) {
                 GAME_VAR(match_lock_bits) = (u16) (temp_v1_3 | 0x800);
             }
+#ifdef ARCADE_XR
+            arcade_xr_walk_in(WRESTLER(his_record, slot), phase, (GAME_VAR(match_lock_bits) & 0x800) != 0);
+#endif
             match_fade_flags_bit6 = (s32) GAME_VAR(match_fade_flags) & 0x40;
             if (match_fade_flags_bit6 == 0) {
                 lift_out_v0 = field::var::hi(field::var::match_flags);
                 temp_v0_15 = (s32) GAME_VAR(match_flags) & 0x21000;
-                if (temp_v0_15 == 0) {
+                if (temp_v0_15 == 0 && !arcade_xr_live_entrances()) {      // ([xr] the match goes on: its camera stays)
                     lift_out_v0 = field::var::hi(field::var::match_area);
                     temp_v0_17 = (s32) GAME_VAR(match_area) < 0xA;
                     if (temp_v0_17 != 0) {
@@ -184698,6 +184853,7 @@ void call_weapon_disqualification(recomp_context* ctx, P<void> attacker, P<void>
     s32 slot_2;
     s32 slot;
 
+    if (arcade_xr_free_weapons()) return;      // ([xr] weapons laid in the ring: they're allowed)
     if ((GAME_VAR(match_rules) & 0x2000) && (WRESTLER(attacker, area_bits) & 1) && (slot_2 = WRESTLER(man, slot), (WRESTLER(attacker, partner_slot_c) != slot_2)) && (WRESTLER(attacker, slot) != slot_2) && (WRESTLER(attacker, control_flags) & WRESTLER(man, control_flags) & 0x10)) {
         if (GAME_VAR(match_flags) & 0x80000) {
             WRESTLER(attacker, flags_8c) = (u16) (WRESTLER(attacker, flags_8c) | 0x1000);
@@ -192756,6 +192912,8 @@ block_13:
                 }
 block_15:
                 lift_call<s32>(ctx, n64::read_attack_input)(STEP(step, slot), STEP_AS(step, his_record, s32) + 0xED);
+                // (XR: a grab by hand is light or strong as soon as the hands say so, not by how long A is held)
+                if (const int grab = arcade_xr_grab((int) STEP(step, slot)); grab > 0) WRESTLER(STEP_AS(step, his_record, s32), attack_input) = (u8) ((WRESTLER(STEP_AS(step, his_record, s32), attack_input) & 0x20) | 4 | (grab == 2 ? 1 : 2));
                 try_double_team_catch_runner_result = lift_call<s32>(ctx, n64::try_double_team_catch_runner)((s32) step);
                 if (try_double_team_catch_runner_result == 0) {
                     his_record_14 = STEP_AS(step, his_record, s32);
@@ -227832,6 +227990,28 @@ block_2:
     if (state_counter_bit2 != 0) {
         WRESTLER_AS(his_record, phase, u32) = 9U;
     }
+#ifdef ARCADE_XR
+    // [xr] the player's hand slaps the mat: a beat of his count there and then, whatever the animation is at (the game's own, by C-left, comes with its 5th
+    // picture). No slap, no count: he may count fast, slow, stop at two or not count at all. At three the man is pinned, as in phase 5
+    static s32 by_hand; u32 at_phase = WRESTLER_AS(his_record, phase, u32);
+    if (at_phase == 0) by_hand = 0;
+    if (at_phase == 0 && xr_sent_by_slap) {      // (sent down by a slap: no getting down first, which the player can't see and which held his first count up 0.4 s. What phase 0 sets, then to the wait for a beat)
+        WRESTLER(his_record, flight_frames) = 0; WRESTLER(his_record, state_bits_f6) = (u8) (WRESTLER(his_record, state_bits_f6) | 1);
+        lift_call<s32>(ctx, n64::set_phase)(his_record, 2); at_phase = 2;
+    }
+    if (at_phase >= 1 && at_phase <= 4) {
+        const bool out = (WRESTLER(wrestler_3, break_flags) & 0x1F) != 0;
+        if (out && by_hand == 2 && WRESTLER(his_record, flight_frames) == 2) { by_hand = 3; WRESTLER(his_record, state_counter) = (u16) (WRESTLER(his_record, state_counter) | 1); lift_call<s32>(ctx, n64::set_phase)(his_record, 6); arcade_xr_counted((int) STEP(step, slot), 2, (int) at_phase, true, false); }      // (a near fall, as phase 4 has it)
+        else if (arcade_xr_slap((int) STEP(step, slot)) && !out && WRESTLER(his_record, flight_frames) < 3) {
+            const s32 count = WRESTLER(his_record, flight_frames) + 1; WRESTLER(his_record, flight_frames) = (s16) count; by_hand = 2;
+            unused_6 = lift_call<s32>(ctx, n64::show_pin_count)(count);
+            if (WRESTLER(wrestler_4, stamina) < 0x32) lift_call<s32>(ctx, n64::play_wrestler_sound)((s32) WRESTLER(wrestler_4, slot), (s32) GAME_TABLE(pin_count_calls, count * 4));
+            if (count == 3) { WRESTLER(wrestler_4, match_flags) = (u16) (WRESTLER(wrestler_4, match_flags) | 8); by_hand = 4; lift_call<s32>(ctx, n64::set_phase)(his_record, 5); }
+            else if (at_phase != 1) { WRESTLER(his_record, state_counter) = (u16) (WRESTLER(his_record, state_counter) & 0xFFFD); lift_call<s32>(ctx, n64::set_phase)(his_record, 3); }
+            arcade_xr_counted((int) STEP(step, slot), count, (int) at_phase, false, (WRESTLER(wrestler_3, break_flags) & 0x100) != 0);
+        }
+    }
+#endif
     phase = WRESTLER_AS(his_record, phase, u32);
     phase_below_10 = phase < 0xAU;
     temp_v0_6 = phase * 4;
@@ -227844,6 +228024,9 @@ block_2:
             WRESTLER(his_record, state_bits_f6) = (u8) (state_bits_f6 | 1);
             break_flags = WRESTLER(wrestler_3, break_flags);
             break_flags_bit8 = break_flags & 0x100;
+#ifdef ARCADE_XR
+            if (xr_sent_by_slap) break_flags_bit8 = 0;      // [xr] a slap counts a pin on the ropes too; C-left calls the rope break
+#endif
             lift_out_v0 = break_flags_bit8;
             var_a0 = his_record;
             if (break_flags_bit8 == 0) {
@@ -227863,6 +228046,9 @@ block_2:
             unused_2 = lift_call<s32>(ctx, n64::turn_toward)(his_record, target_angle_2, 0xE3, 0);
             break_flags_2 = WRESTLER(wrestler_3, break_flags);
             break_flags_bit8_2 = break_flags_2 & 0x100;
+#ifdef ARCADE_XR
+            if (xr_sent_by_slap || by_hand >= 2) break_flags_bit8_2 = 0;      // [xr] (the same)
+#endif
             lift_out_v0 = break_flags_bit8_2;
             var_a0 = his_record;
             if (break_flags_bit8_2 != 0) {
@@ -227910,6 +228096,9 @@ block_35:
                 }
             } else {
 block_18:
+#ifdef ARCADE_XR
+                by_hand = 1;
+#endif
                 state_counter_3 = WRESTLER(his_record, state_counter);
                 flight_frames = WRESTLER(his_record, flight_frames);
                 phase_3 = 3;
@@ -227932,7 +228121,11 @@ block_18:
                 lift_call<s32>(ctx, n64::set_phase)(wrestler, 6);
                 break;
             }
+#ifdef ARCADE_XR
+            if (by_hand < 2 && WRESTLER(his_record, anim_frame) == 5) {      // [xr] (a slap has counted it already)
+#else
             if (WRESTLER(his_record, anim_frame) == 5) {
+#endif
                 flight_frames_2 = (u16) WRESTLER_AS(his_record, flight_frames, u16);
                 flight_frames_plus_1 = flight_frames_2 + 1;
                 lift_out_v0 = flight_frames_plus_1;
@@ -227986,7 +228179,11 @@ block_18:
             unused_8 = lift_call<s32>(ctx, n64::start_animation)(his_record, 0x328B, 3);
             anim_frame_2 = WRESTLER(his_record, anim_frame);
             lift_out_v0 = 5;
+#ifdef ARCADE_XR
+            if (by_hand < 2 && anim_frame_2 == 5) {
+#else
             if (anim_frame_2 == 5) {
+#endif
                 flight_frames_4 = (u16) WRESTLER_AS(his_record, flight_frames, u16);
                 flight_frames_plus_1_2 = flight_frames_4 + 1;
                 lift_out_v0 = flight_frames_plus_1_2;
@@ -249086,6 +249283,19 @@ void try_c_left_action(recomp_context* ctx, P<void> step) {
     P<void> target_record_4;
     P<void> target_record_2;
     P<void> wrestler_4;
+#ifdef ARCADE_XR
+    // [xr] the player slapped the mat by a pin: down to his count, and nothing else that C-left does
+    if (WRESTLER(STEP_AS(step, his_record, s32), state) != 0xA6) xr_sent_by_slap = false;
+    if (arcade_xr_to_count((int) STEP(step, slot))) {
+        const u32 held = STEP(step, controls_held); const s32 me = STEP_AS(step, his_record, s32), before = WRESTLER(me, state);
+        STEP(step, controls_held) = held | 2; lift_call<s32>(ctx, n64::try_tag_partner_save)(step); STEP(step, controls_held) = held;
+        if (WRESTLER(me, state) != before) { xr_sent_by_slap = true; lift_out_v0 = 1; return; }
+        { static u32 n; if (n++ % 10 == 0) { const s32 him = STEP_AS(step, target_record, s32), under = WRESTLER(him, target_slot) * 0x358 + field::var::wrestlers; auto f = [](s32 p, u32 o) { return (double) M2C_FIELD((P<void>) (p + o), P<f32>, 0); };
+          fprintf(stderr, "[xr] reach: the referee %08X held %X own %02X area %03X at %.1f %.1f (%.1f %.1f), him %08X %.1f %.1f (%.1f %.1f), within %d, the man under %.1f %.1f within %d\n", (unsigned) me, (unsigned) STEP(step, controls_held), (unsigned) WRESTLER(me, control_flags), (unsigned) WRESTLER(me, area_bits), f(me, 0x120), f(me, 0x128), f(me, 0xFC), f(me, 0x104), (unsigned) him, f(him, 0x120), f(him, 0x128), f(him, 0xFC), f(him, 0x104),
+            lift_call<s32>(ctx, n64::within_reach)(me, him, 0x43480000, 0, 0), f(under, 0x120), f(under, 0x128), lift_call<s32>(ctx, n64::within_reach)(me, under, 0x43480000, 0, 0)); } }
+        { const s32 him = STEP_AS(step, target_record, s32); arcade_xr_cannot_count((int) STEP(step, slot), (int) WRESTLER(me, target_slot), (int) WRESTLER(him, state), WRESTLER(him, flags_80), WRESTLER(me, area_bits) & WRESTLER(him, area_bits), WRESTLER(him, control_flags), (int) GAME_VAR(match_rules), (int) WRESTLER(him, target_slot)); }
+    }
+#endif
 
     temp_gp = ((s32)ctx->r28);
     controls_held = STEP(step, controls_held);
@@ -258856,9 +259066,9 @@ block_19:
                     match_info = WRESTLER_AS(his_record, match_info, s32);
                     match_info_weapon_plan_chance = MATCH_INFO(match_info, weapon_plan_chance);
                     lift_out_v0 = (s32) match_info_weapon_plan_chance;
-                    if (match_info_weapon_plan_chance != 0) {
+                    if (match_info_weapon_plan_chance != 0 || arcade_xr_pull(WRESTLER(his_record, slot), false)) {      // ([xr] by the player's own hand he always finds one)
                         lift_out_a2 = 9;
-                        if (lift_call<s32>(ctx, n64::roll_chance_by_kind)((s32) his_record, 0, 9) != 0) {
+                        if (arcade_xr_pull(WRESTLER(his_record, slot), false) || lift_call<s32>(ctx, n64::roll_chance_by_kind)((s32) his_record, 0, 9) != 0) {
                             lift_call<s32>(ctx, n64::give_wrestler_object)((s32) his_record, 1);
                         }
                     }
