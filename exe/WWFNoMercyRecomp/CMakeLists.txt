@@ -131,7 +131,7 @@ message(STATUS "Repaired functions registered for ROM-patch mods: ${REPAIRED_COU
 #  CMakeLists when patches/ exists. The idle-thread fix is a toml
 #  instruction patch in revenge.toml, not a C patch.)
 
-# --- [xr] The mixed reality build (Quest 3; a PC headset or Meta XR Simulator on Windows): README-XR.md ---
+# --- [xr] The mixed reality build (Quest 3; a PC headset or Meta XR Simulator on Windows): docs/BUILDING-XR.md ---
 option(ARCADE_XR "The picture through OpenXR and Vulkan (src/main/arcade_view_openxr.cpp) instead of a window" OFF)
 set(ARCADE_SDL2_SOURCE "" CACHE PATH "[xr] SDL 2's source, built here")
 set(ARCADE_OPENXR_SDK "" CACHE PATH "[xr] the Khronos OpenXR-SDK's source: the headers and the loader")

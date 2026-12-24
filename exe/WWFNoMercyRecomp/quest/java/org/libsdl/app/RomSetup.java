@@ -83,7 +83,7 @@ public class RomSetup extends Activity {
     private String take(Uri from, File home) throws Exception {
         byte[] b; try (InputStream in = getContentResolver().openInputStream(from)) { b = read(in); }
         if (b != null && b.length > 4 && b[0] == 'P' && b[1] == 'K') b = unzip(b);
-        if (b == null || b.length < 4096 || !order(b)) return "That isn't a Nintendo 64 ROM.";
+        if (b == null || b.length < 4096 || !order(b)) return "That file isn't a Nintendo 64 game. Choose your WWF No Mercy ROM.";
         StringBuilder sum = new StringBuilder(); for (byte x : MessageDigest.getInstance("SHA-1").digest(b)) sum.append(String.format("%02x", x));
         for (String[] k : KNOWN) if (k[0].contentEquals(sum)) {
             File roms = new File(home, "roms"), part = new File(roms, k[2] + ".part"), to = new File(roms, k[2]); roms.mkdirs();
@@ -91,7 +91,7 @@ public class RomSetup extends Activity {
             if (!part.renameTo(to)) { part.delete(); return "The file couldn't be saved."; }
             return k[1] + " is ready." + (k == KNOWN[0] ? " The first start takes a little longer." : ready(home) ? "" : " Now choose WWF No Mercy (USA) (Rev 1).");
         }
-        return V10.contentEquals(sum) ? "That's the first release (v1.0) of WWF No Mercy. This needs the USA Rev 1 version." : "That isn't a version this can use. It needs an unchanged WWF No Mercy (USA) (Rev 1).";
+        return V10.contentEquals(sum) ? "This is an older version of WWF No Mercy that doesn't work here. You need the one called \"WWF No Mercy (USA) (Rev 1)\"." : "This is a different game, or a version that doesn't work here. You need \"WWF No Mercy (USA) (Rev 1)\", without any changes made to it.";
     }
     private static byte[] read(InputStream in) throws IOException {      // (null: too big to be one)
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(33 << 20); byte[] b = new byte[1 << 16];

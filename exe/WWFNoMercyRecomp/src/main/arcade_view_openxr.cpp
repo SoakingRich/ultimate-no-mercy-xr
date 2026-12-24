@@ -1132,11 +1132,11 @@ static bool start_menu() {
     for (auto& i : im) menu_img.push_back(i.image);
     return true;
 }
-// The left stick held in opens it; pressed again, or B, closes it. While it's up, and until every button is let go after it, the game sees none of them.
+// A click of the left stick opens it (while the stick is pushed to walk, only a longer press: he may press it in by accident); pressed again, or B, closes it. While it's up, and until every button is let go after it, the game sees none of them.
 static int run_menu(Hands& h, const Head& head, double now) {
     static double since = 0; static bool was_click, wait_free, was[8]; int did = 0; const bool click = h.click[0];
     if (click && !was_click) since = now;
-    const bool opening = !menu_up && click && since > 0 && now - since > 350, closing = menu_up && click && !was_click; was_click = click;
+    const bool still = std::hypot(h.stick[0].x, h.stick[0].y) < 0.5f, opening = !menu_up && !wait_free && click && ((!was_click && still) || (since > 0 && now - since > 350)), closing = menu_up && click && !was_click; was_click = click;
     const bool is[8] = { h.stick[0].y > 0.6f, h.stick[0].y < -0.6f, h.stick[0].x < -0.6f, h.stick[0].x > 0.6f, h.trigger[0] > 0.6f, h.trigger[1] > 0.6f, h.lower[1], h.upper[1] }; bool hit[8]; for (int i = 0; i < 8; i++) { hit[i] = is[i] && !was[i]; was[i] = is[i]; }
     if (opening && menu_sc) {
         since = 0; menu_up = true; menu::open(); did = menu::MOVED; const float turn = std::atan2(-head.fx, -head.fz);

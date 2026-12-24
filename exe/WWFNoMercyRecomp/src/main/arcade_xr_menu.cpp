@@ -124,16 +124,16 @@ void controls() {
         if (!h) { box(x - 14, cy + 4, 28, 16, 8, INK); }                                                           // the menu button
     }
     const L T[] = {
-        { lx - 6, cy - 166, 0, 0, "Duck, reverse", "Trigger (L)" }, { lx - 68, cy - 92, 0, 1, "Special, finisher", "Y" }, { lx - 52, cy - 36, 0, 2, "Hold + stick: taunts", "X" },
-        { lx + 18, cy - 40, 0, 3, "Walk. Hold in: menu", "Stick" }, { lx - 16, cy + 12, 0, 4, "Pause, skip", "Menu (Start)" }, { lx + 30, cy + 98, 0, 5, "Z button", "Grip" },
-        { rx + 6, cy - 166, 1, 0, "Block", "Trigger (R)" }, { rx + 68, cy - 92, 1, 1, "Strike", "B" }, { rx + 52, cy - 36, 1, 2, "Grapple, select", "A" },
+        { lx - 6, cy - 166, 0, 0, "Duck, reverse, pin", "Trigger (L)" }, { lx - 68, cy - 92, 0, 1, "Special, finisher", "Y" }, { lx - 52, cy - 36, 0, 2, "Hold + stick: taunts", "X" },
+        { lx + 18, cy - 40, 0, 3, "Walk. Click: menu", "Stick" }, { lx - 16, cy + 12, 0, 4, "Pause, skip", "Menu (Start)" }, { lx + 30, cy + 98, 0, 5, "Z button", "Grip" },
+        { rx + 6, cy - 166, 1, 0, "Block, pick a man up", "Trigger (R)" }, { rx + 68, cy - 92, 1, 1, "Strike", "B" }, { rx + 52, cy - 36, 1, 2, "Grapple, select", "A" },
         { rx - 18, cy - 40, 1, 3, "Down: run, climb, dive", "Stick" }, { rx - 30, cy + 98, 1, 5, "Hold: move the ring", "Grip" } };
     for (const L& l : T) {
         const float y = 166 + float(l.at) * 98, e = l.side ? 866.0f : 334.0f; stroke(l.x, l.y, e, y + 26, 2.5f, RED); disc(l.x, l.y, 5, RED);
         text(xrf_body, l.side ? e + 12 : e - 12, y - 4, l.key, INK, l.side ? 0 : 2);
         text(xrf_small, l.side ? e + 12 : e - 12, y + 36, l.what, DIM, l.side ? 0 : 2);
     }
-    text(xrf_small, 878, 166 + 3 * 98 + 68, "Up: ropes, tag", DIM); text(xrf_small, 878, 166 + 3 * 98 + 100, "Left: pin, pick up", DIM);
+    text(xrf_small, 878, 166 + 3 * 98 + 68, "Up: ropes, tag", DIM); text(xrf_small, 878, 166 + 3 * 98 + 100, "Left: pick up a weapon", DIM);
     text(xrf_small, W / 2, 776, "Both grips: turn (and size) the ring.   First person: right grip + stick turns you", INK, 1);
 }
 } // namespace

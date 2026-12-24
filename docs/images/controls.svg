@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 860" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="What each button on the Quest controllers does">
+<rect x="0" y="0" width="1400" height="860" rx="28" fill="#141826" stroke="#141826" stroke-width="0" />
+<text x="700.0" y="58" font-size="36" fill="#f2f4f8" text-anchor="middle" font-weight="700">Controls</text>
+<rect x="537" y="188" width="92" height="84" rx="28" fill="#232839" stroke="#66708a" stroke-width="3" />
+<path d="M529 410 L551 690 Q591 736 631 690 L621 410 Z" fill="#232839" stroke="#66708a" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="575" cy="350" r="112" fill="#232839" stroke="#66708a" stroke-width="3"/>
+<rect x="606" y="478" width="22" height="92" rx="11" fill="#66708a" stroke="#f2f4f8" stroke-width="2" />
+<circle cx="615" cy="324" r="40" fill="#141826" stroke="#f2f4f8" stroke-width="3"/>
+<circle cx="615" cy="324" r="22" fill="#66708a" stroke="#f2f4f8" stroke-width="2"/>
+<circle cx="525" cy="308" r="24" fill="#141826" stroke="#f2f4f8" stroke-width="3"/>
+<text x="525" y="316" font-size="23" fill="#f2f4f8" text-anchor="middle" font-weight="700">Y</text>
+<circle cx="541" cy="374" r="24" fill="#141826" stroke="#f2f4f8" stroke-width="3"/>
+<text x="541" y="382" font-size="23" fill="#f2f4f8" text-anchor="middle" font-weight="700">X</text>
+<rect x="599" y="386" width="34" height="20" rx="9" fill="#141826" stroke="#f2f4f8" stroke-width="2" />
+<text x="575" y="790" font-size="22" fill="#aeb6c6" text-anchor="middle" font-weight="700">LEFT</text>
+<rect x="771" y="188" width="92" height="84" rx="28" fill="#232839" stroke="#66708a" stroke-width="3" />
+<path d="M779 410 L769 690 Q809 736 849 690 L871 410 Z" fill="#232839" stroke="#66708a" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="825" cy="350" r="112" fill="#232839" stroke="#66708a" stroke-width="3"/>
+<rect x="772" y="478" width="22" height="92" rx="11" fill="#66708a" stroke="#f2f4f8" stroke-width="2" />
+<circle cx="785" cy="324" r="40" fill="#141826" stroke="#f2f4f8" stroke-width="3"/>
+<circle cx="785" cy="324" r="22" fill="#66708a" stroke="#f2f4f8" stroke-width="2"/>
+<circle cx="875" cy="308" r="24" fill="#141826" stroke="#f2f4f8" stroke-width="3"/>
+<text x="875" y="316" font-size="23" fill="#f2f4f8" text-anchor="middle" font-weight="700">B</text>
+<circle cx="859" cy="374" r="24" fill="#141826" stroke="#f2f4f8" stroke-width="3"/>
+<text x="859" y="382" font-size="23" fill="#f2f4f8" text-anchor="middle" font-weight="700">A</text>
+<text x="825" y="790" font-size="22" fill="#aeb6c6" text-anchor="middle" font-weight="700">RIGHT</text>
+<path d="M583 220 L430 150 L390 150" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="583" cy="220" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="376" y="152" font-size="25" fill="#ffffff" text-anchor="end" font-weight="700">Left trigger</text>
+<text x="376" y="182" font-size="21" fill="#aeb6c6" text-anchor="end" font-weight="400">Duck, or reverse a grapple</text>
+<text x="376" y="209" font-size="21" fill="#aeb6c6" text-anchor="end" font-weight="400">Pin him when he is down</text>
+<path d="M501 308 L430 256 L390 256" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="501" cy="308" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="376" y="258" font-size="25" fill="#ffffff" text-anchor="end" font-weight="700">Y</text>
+<text x="376" y="288" font-size="21" fill="#aeb6c6" text-anchor="end" font-weight="400">Taunt. Finisher when SPECIAL is lit</text>
+<path d="M517 374 L430 362 L390 362" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="517" cy="374" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="376" y="364" font-size="25" fill="#ffffff" text-anchor="end" font-weight="700">X + left stick</text>
+<text x="376" y="394" font-size="21" fill="#aeb6c6" text-anchor="end" font-weight="400">The other taunts</text>
+<path d="M615 340 L430 468 L390 468" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="615" cy="340" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="376" y="470" font-size="25" fill="#ffffff" text-anchor="end" font-weight="700">Left stick</text>
+<text x="376" y="500" font-size="21" fill="#aeb6c6" text-anchor="end" font-weight="400">Walk. Click it in: VR menu</text>
+<path d="M616 396 L430 574 L390 574" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="616" cy="396" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="376" y="576" font-size="25" fill="#ffffff" text-anchor="end" font-weight="700">Menu button</text>
+<text x="376" y="606" font-size="21" fill="#aeb6c6" text-anchor="end" font-weight="400">Pause</text>
+<path d="M617 524 L430 680 L390 680" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="617" cy="524" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="376" y="682" font-size="25" fill="#ffffff" text-anchor="end" font-weight="700">Both grips</text>
+<text x="376" y="712" font-size="21" fill="#aeb6c6" text-anchor="end" font-weight="400">Turn and resize the ring</text>
+<path d="M817 220 L970 150 L1010 150" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="817" cy="220" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="1024" y="152" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">Right trigger</text>
+<text x="1024" y="182" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Block strikes</text>
+<text x="1024" y="209" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Pick him up when he is down</text>
+<path d="M899 308 L970 256 L1010 256" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="899" cy="308" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="1024" y="258" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">B</text>
+<text x="1024" y="288" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Strike. Tap: weak, hold: strong</text>
+<path d="M883 374 L970 362 L1010 362" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="883" cy="374" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="1024" y="364" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">A</text>
+<text x="1024" y="394" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Grapple. Tap: weak, hold: strong</text>
+<path d="M785 340 L970 468 L1010 468" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="785" cy="340" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="1024" y="470" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">Right stick</text>
+<text x="1024" y="500" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Down: run, climb a turnbuckle</text>
+<text x="1024" y="527" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Left: pick up a weapon</text>
+<text x="1024" y="554" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Up: in or out of the ring, tag</text>
+<text x="1024" y="581" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Right: switch opponent</text>
+<path d="M783 524 L970 680 L1010 680" fill="none" stroke="#ff5a5f" stroke-width="2.5"/>
+<circle cx="783" cy="524" r="6" fill="#ff5a5f" stroke="#ff5a5f" stroke-width="0"/>
+<text x="1024" y="682" font-size="25" fill="#ffffff" text-anchor="start" font-weight="700">Right grip</text>
+<text x="1024" y="712" font-size="21" fill="#aeb6c6" text-anchor="start" font-weight="400">Move the ring</text>
+</svg>

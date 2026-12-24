@@ -11,8 +11,7 @@ Put the ring on your coffee table, stand at ringside at life size, or climb in a
 > ### WWF No Mercy (USA) (Rev 1), Nintendo 64
 >
 > - The file can be a `.z64`, `.n64` or `.v64`, or a `.zip` with one of those inside.
-> - The first USA release (v1.0), the European version and modified ROMs **will not work**. The app checks the file and tells you if it's the wrong one.
-> - Please don't ask for a ROM here. Nobody can give you one.
+> - The game was sold in more than one version. Only the one called **Rev 1** works. Older, European and modified ROMs **will not work**. The app checks your file and tells you if it's the wrong one.
 
 ## What you can do
 
@@ -36,7 +35,7 @@ Never installed anything outside the Meta store before? That's fine, just follow
 - Your phone, with the **Meta Horizon** app you set the headset up with
 - Your **WWF No Mercy (USA) (Rev 1)** ROM
 
-## Part 1: Turn on developer mode
+## Part 1: Turn on developer mode on your Quest
 
 The Quest only accepts apps from outside the store when this is on. It's free.
 
@@ -82,17 +81,6 @@ SideQuest is a free program that installs apps on your Quest.
 
 That's it. From now on it goes straight into the game.
 
-**Controls:** hold the **left stick in** for the VR menu, where you can change the view and see what every button does. The [full guide](exe/WWFNoMercyRecomp/README-XR.md) explains all the gestures and settings.
-
-### If something isn't right
-
-| What you see | What to do |
-|---|---|
-| "That isn't a version this can use" | It's a different or modified ROM. You need **WWF No Mercy (USA) (Rev 1)**, unchanged. |
-| "That's the first release (v1.0)" | Right game, wrong version. You need **Rev 1**. |
-| The ROM isn't in the list | Check that it's in the headset's **Download** folder (Part 4). In the file browser, the icons down the left side switch folders. |
-| The game isn't in your library | Look under **Unknown Sources**, not with your store apps. |
-
 ### Extra wrestlers (optional)
 
 If you also own **WCW/nWo Revenge (USA)** or **WWF WrestleMania 2000 (USA)**, copy those ROMs over too. Choose them on the same **Choose your game file** screen **before** you press Play, and their wrestlers and arenas are added.
@@ -101,6 +89,38 @@ If you also own **WCW/nWo Revenge (USA)** or **WWF WrestleMania 2000 (USA)**, co
 
 - The game keeps its own copy of your ROM, so you can delete the one in **Download** afterwards.
 - **Uninstalling the game deletes your saves.**
+
+# Controls
+
+![What each button on the Quest controllers does](docs/images/controls.svg)
+
+**Click the left stick in** to open the VR menu. That's where you choose how you see the ring, switch on first person, and change everything else. Click it again, or press **B**, to close it.
+
+## Fighting with your own hands
+
+In the VR menu, set **View > View mode** to **First person**, then **First person > Fighting** to **Fists**. Now your hands do the work:
+
+| Do this | To |
+|---|---|
+| Punch gently and touch him | Hit him with a weak strike |
+| Punch hard | Hit him with your strong strike (it's a different one for each hand) |
+| Punch while running | Do a running attack |
+| Squeeze **one grip** on his head or chest | Start a weak grapple |
+| Squeeze **both grips** on him together | Start a strong grapple |
+| Swing a hand while you're holding him | Do a move. Each direction is a different one |
+| Raise both forearms in front of your face | Block and reverse |
+| Put both hands in the air, or both arms out wide | Taunt |
+| Squeeze a grip next to a weapon | Pick it up. Swing to hit, let go to drop or throw it |
+| Shake both closed fists for about 3 seconds | Hulk up |
+| Slap the mat next to a pin, as guest referee | Count |
+
+Your hands change colour to show what's going on: **red** means a punch won't count right now, **blue** means you're blocking, and **gold** means you're in a grapple.
+
+**Hulked up?** You have 10 seconds. Squeeze a grip on him, lift him, and let go as you swing to throw him. You get one throw.
+
+The buttons in the picture still work in first person, so use those to walk, run and pin.
+
+**[The full guide](exe/WWFNoMercyRecomp/README-XR.md)** covers every view and setting.
 
 ---
 

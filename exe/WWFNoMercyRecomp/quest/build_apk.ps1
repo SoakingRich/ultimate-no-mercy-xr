@@ -1,4 +1,4 @@
-# [xr] The Quest 3 app from the arm64 build (README-XR.md): no Gradle, only the Android SDK's own tools.
+# [xr] The Quest 3 app from the arm64 build (docs/BUILDING-XR.md): no Gradle, only the Android SDK's own tools.
 #   quest\build_apk.ps1 -Build <the CMake build folder> -GameFiles <an unpacked release of Ultimate No Mercy> -Out <x.apk>
 # -GameFiles: the folder with firstrun\, defaults\, assets\ ... from the release zip (it holds no game data).
 # The app holds no ROM. Like the Windows release, it does hold the game's code translated by N64Recomp.
