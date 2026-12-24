@@ -84,6 +84,7 @@ ALLOWED_BINARIES = [
     ('exe/WWFNoMercyRecomp/icons/*', 'the program\'s icon (the recomp\'s)'),
     ('exe/WWFNoMercyRecomp/quest/res/drawable/icon.png', '[xr] the Quest app\'s icon: our own drawing (tools/xr_icon.py)'),
     ('docs/images/controls.svg', '[xr] the README\'s controls picture: our own drawing (exe/WWFNoMercyRecomp/tools/xr_controls.py)'),
+    ('docs/images/collage.jpg', '[xr] the README\'s screenshots, from a video recorded on the headset'),
     ('exe/WWFNoMercyRecomp/docs/screenshots/*', 'the recomp\'s own documentation pictures (NOT scanned as game data: review)'),
     ('exe/WWFNoMercyRecomp/third_party/ffmpeg-src/*', 'FFmpeg\'s source tarball contents (LGPL): its test and doc files'),
     ('exe/WWFNoMercyRecomp/third_party/dav1d-src/*', 'dav1d\'s source tarball contents (BSD)'),

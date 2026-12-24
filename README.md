@@ -13,6 +13,8 @@ Put the ring on your coffee table, stand at ringside at life size, or climb in a
 > - The file can be a `.z64`, `.n64` or `.v64`, or a `.zip` with one of those inside.
 > - The game was sold in more than one version. Only the one called **Rev 1** works. Older, European and modified ROMs **will not work**. The app checks your file and tells you if it's the wrong one.
 
+![The ring in a real living room, on a tabletop, and in first person with a weapon, bare fists and the hulk-up rings](docs/images/collage.jpg)
+
 ## What you can do
 
 - **Tabletop or life-size:** the ring stands in your real room, and you can walk around it.
