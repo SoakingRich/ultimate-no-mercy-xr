@@ -46,7 +46,7 @@ public class RomSetup extends Activity {
         LinearLayout all = new LinearLayout(this); all.setOrientation(LinearLayout.VERTICAL); all.setPadding(56, 48, 56, 48); all.setBackgroundColor(0xFF14182A);
         text(all, "Choose your game file", 30);
         text(all, "Ultimate No Mercy XR needs your own copy of WWF No Mercy (USA) (Rev 1) for the Nintendo 64. No game is included.\n\n"
-            + "Copy the ROM to your headset first, for example into Download over USB. It can be a .z64, .n64, .v64 or a .zip with one of those inside.\n\n"
+            + "Copy the ROM into your headset's Download folder first, over USB. It can be a .z64, .n64, .v64 or a .zip with one of those inside.\n\n"
             + "Optional: choose WCW/nWo Revenge (USA) or WWF WrestleMania 2000 (USA) too, for more wrestlers and arenas.", 18);
         say = text(all, "", 20); say.setTextColor(0xFF7FD4FF);
         pick = button(all, "Choose a file"); play = button(all, "Play");
@@ -59,7 +59,9 @@ public class RomSetup extends Activity {
     private Button button(LinearLayout to, String what) { Button b = new Button(this); b.setText(what); b.setTextSize(20); b.setAllCaps(false); b.setMinimumHeight(110); to.addView(b); return b; }
 
     private void choose() {
-        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 1); }
+        // (it opens in Download: the Quest's side menu is icons without words)
+        Uri download = android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:" + android.os.Environment.DIRECTORY_DOWNLOADS);
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, download), 1); }
         catch (android.content.ActivityNotFoundException e) { say.setText("This headset has no file picker. Copy the ROM over USB into:\n" + new File(getExternalFilesDir(null), "roms")); }
     }
     private void play() {      // (as the headset's library starts it)

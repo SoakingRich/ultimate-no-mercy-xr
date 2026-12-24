@@ -12,7 +12,7 @@ You need your own **WWF No Mercy (USA) (Rev 1)** ROM (`.z64`, `.n64`, `.v64`, or
 2. Install the `.apk` with SideQuest or Meta Quest Developer Hub, or with `adb install -r <the file>.apk`.
 3. Connect the headset to a PC by USB, allow file access in the headset, and copy your ROM into its `Download` folder.
 4. Start **Ultimate No Mercy XR** (library, Unknown Sources). The first time, it asks for your game file: press
-   **Choose a file**, pick the ROM, then **Play**. The app keeps its own copy, so you can delete the one in `Download`.
+   **Choose a file** (it opens in `Download`), pick the ROM, then **Play**. The app keeps its own copy, so you can delete the one in `Download`.
 
 Optional, on the same panel: WCW/nWo Revenge (USA) and WWF WrestleMania 2000 (USA) add their wrestlers and arenas.
 They have been tried in the simulator only. The panel shows only while there is no No Mercy ROM, so choose them before you press Play.
