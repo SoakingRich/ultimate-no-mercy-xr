@@ -35,7 +35,7 @@ const std::vector<Row>& rows(int t) {
           { "Moves done to you", "Diorama: you watch from outside. Extreme: your view rides on your wrestler's head. Intense!", &set.moves, { "Stay put", "Diorama", "Extreme", "Extreme + spin" }, 0, not_first },
           { "Weapons", "In the ring: three lie there at the start of the match, and all are allowed.", &set.arms, { "At ringside", "3 in the ring, all legal" }, 0, not_first },
           { "See your wrestler", "How far your head must be from his before his body shows: 35, 55 or 80 cm.", &set.body, { "Near", "Medium", "Far" }, 0, not_first },
-          { "Ragdoll power", "Hulk up: shake both fists for the power to lift and throw men. Practice goes back to Hulk up after the match.", &set.play, { "Off", "Hulk up", "Always", "Practice (nobody fights)" }, 0, not_fists, "Ragdoll" },
+          { "Ragdoll power", "Hulk up: hold both grips and shake your fists for the power to lift and throw men. Practice goes back to Hulk up after the match.", &set.play, { "Off", "Hulk up", "Always", "Practice (nobody fights)" }, 0, not_fists, "Ragdoll" },
           { "Getting Up After Ragdoll", "How a wrestler you have thrown gets back on his feet.", &set.rise, { "Slow, wobbly", "Normal", "Snaps up" }, 0, not_doll },
           { "Throw distance", "How far he flies.", &set.fling, { "Real", "Far", "Silly" }, 0, not_doll } },
         { { "Wrestler Entrances", "3D: the stage stands in your room, as small or as big as your View mode.", &set.stage3d, { "On the screen", "3D" }, 0 },
@@ -102,7 +102,7 @@ void gestures() {
     static const char* const T[][2] = { { "Soft punch that touches him", "Light strike" }, { "Hard punch", "Strong strike" }, { "Any punch while you run", "Running attack" },
         { "One grip, on his head or chest", "Light grapple" }, { "Both grips, on his head or chest", "Strong grapple" }, { "Swing a hand while you hold him", "A move, by the direction" },
         { "Both forearms up before your face", "Block" }, { "Both hands high, or arms out wide", "Taunt" }, { "Grip at a weapon, then swing it", "Pick it up, hit with it" },
-        { "Shake both closed fists", "Hulk up" }, { "Hulked up: grip him, lift, let go", "Throw him" }, { "Slap the mat by a pin, as referee", "Count" } };
+        { "Hold both grips, shake both fists", "Hulk up" }, { "Hulked up: grip him, lift, let go", "Throw him" }, { "Slap the mat by a pin, as referee", "Count" } };
     float y = 218; for (auto& t : T) { text(xrf_small, 130, y, t[0], INK); text(xrf_small, 690, y, t[1], DIM); stroke(130, y + 36, W - 130, y + 36, 1, CARD); y += 43; }
     const struct { float x; Col c; const char* s; } H_[] = { { 130, { 0.90f, 0.16f, 0.14f }, "Red: punches do nothing now" }, { 580, { 0.25f, 0.50f, 1.0f }, "Blue: blocking" }, { 840, { 1.0f, 0.78f, 0.20f }, "Gold: grappling" } };
     for (auto& k : H_) { disc(k.x + 12, 770, 12, k.c); text(xrf_small, k.x + 36, 754, k.s, INK); }
@@ -173,7 +173,7 @@ int step(const Input& in) {
     if (in.up || in.down) { row = (row + (in.down ? 1 : int(R.size()) - 1)) % int(R.size()); did |= MOVED; }
     const Row& r = R[size_t(row)]; const int n = int(r.options.size());
     if (!r.value) { if (in.ok) did |= r.did | CHANGED; return did; }
-    if (in.right || in.ok || in.left) { const int was = *r.value; *r.value = in.ok ? (was + 1) % n : std::clamp(was + (in.right ? 1 : -1), 0, n - 1); if (*r.value != was) did |= r.did | CHANGED; }
+    if (in.right || in.ok || in.left) { const int was = *r.value; *r.value = in.ok ? (was + 1) % n : std::clamp(was + (in.right ? 1 : -1), 0, n - 1); if (*r.value != was) { did |= r.did | CHANGED; if (r.value == &set.view && set.view == FIRST) set.fists = 1; } }      // (First person begins with Fists; Buttons can be chosen after)
     return did;
 }
 static bool s_button() { return tab != CONTROLS && !rows(tab)[size_t(row)].value; }
@@ -200,7 +200,7 @@ void draw(std::vector<uint32_t>& rgba) {
         }
         top_ = 0; end_ = H;
         if (all > ROOM) { box(1162, TOP + 6, 8, ROOM - 12, 4, CARD); box(1162, TOP + 6 + (ROOM - 12) * slid / all, 8, (ROOM - 12) * ROOM / all, 4, LINE); }
-        const char* off = s.off ? s.off() : nullptr; const std::string say = tab == VIEW && !row && set.view == FIRST ? "You are your wrestler. The settings for it are on the next page." : s.help;
+        const char* off = s.off ? s.off() : nullptr; const std::string say = tab == VIEW && !row && set.view == FIRST ? set.fists ? "You are your wrestler, and fight with your own hands. To use buttons instead, see the next page." : "You are your wrestler. The settings for it are on the next page." : s.help;
         help(84, 740, W - 168, off ? std::string(off) + ' ' + say : say, INK);
     }
     stroke(56, 822, W - 56, 822, 2, LINE);

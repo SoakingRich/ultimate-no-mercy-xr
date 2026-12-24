@@ -98,30 +98,42 @@ If you also own **WCW/nWo Revenge (USA)** or **WWF WrestleMania 2000 (USA)**, co
 
 ## Fighting with your own hands
 
-In the VR menu, set **View > View mode** to **First person**, then **First person > Fighting** to **Fists**. Now your hands do the work:
+In the VR menu, set **View > View mode** to **First person**. Now your hands do the work:
 
 | Do this | To |
 |---|---|
-| Punch gently and touch him | Hit him with a weak strike |
+| Punch gently | Hit him with a weak strike |
 | Punch hard | Hit him with your strong strike (it's a different one for each hand) |
 | Punch while running | Do a running attack |
 | Squeeze **one grip** on his head or chest | Start a weak grapple |
 | Squeeze **both grips** on him together | Start a strong grapple |
-| Swing a hand while you're holding him | Do a move. Each direction is a different one |
-| Raise both forearms in front of your face | Block and reverse |
+| Swing your hands while grappling him | Do a move. Each direction is a different one |
+| Do a blocking gesture | Block and reverse. Hold both forearms up in front of your face |
 | Put both hands in the air, or both arms out wide | Taunt |
-| Squeeze a grip next to a weapon | Pick it up. Swing to hit, let go to drop or throw it |
-| Shake both closed fists for about 3 seconds | Hulk up |
+| Press grip on a weapon | Pick it up. Swing to hit, let go to drop or throw it |
+| Hold **both grips** and shake your fists | [Hulk up](#hulking-up) |
 | Slap the mat next to a pin, as guest referee | Count |
 
 Your hands change colour to show what's going on: **red** means a punch won't count right now, **blue** means you're blocking, and **gold** means you're in a grapple.
 
-**Hulked up?** You have 10 seconds. Squeeze a grip on him, lift him, and let go as you swing to throw him. You get one throw.
+The buttons in the picture still work in first person, so use those to walk, run and pin. If you'd rather fight with buttons too, change **First person > Fighting** to **Buttons**.
 
-The buttons in the picture still work in first person, so use those to walk, run and pin.
+## Hulking up
+
+Hulk up and you're strong enough to pick a wrestler up and throw him across the ring.
+
+1. **Hold both grip buttons** to make fists, with no weapon in your hands.
+2. **Shake both fists fast** for about 3 seconds. Rings of light build up around your arms and the controllers rumble harder and harder. If you stop, or get hit, you lose some of it.
+3. When the rings turn **bright gold**, let go of the grips. You're hulked up for **10 seconds**.
+4. **Grab him:** press and hold a grip on any part of him, then lift. The clock stops while you're holding him.
+5. **Throw him:** swing your arm and let go of the grip. One throw uses up the power.
+
+While you're hulked up, a hard punch knocks him off his feet, and his punches can't stagger you.
 
 **[The full guide](exe/WWFNoMercyRecomp/README-XR.md)** covers every view and setting.
 
 ---
+
+This port is free and always will be. If you'd like to support my XR work, **[here's my Ko-fi](https://ko-fi.com/soakingrich)**. It's optional and doesn't unlock anything.
 
 *An unofficial fan project. Not affiliated with or endorsed by Nintendo, THQ, WWE or AKI Corporation.*

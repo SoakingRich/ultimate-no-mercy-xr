@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ultimate No Mercy in mixed reality, for Quest 3 and Quest 2 (quest/build_apk.ps1). The game's ROM is never inside: README-XR.md says where it goes. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ultimatenomercy.xr" android:versionCode="28" android:versionName="0.28" android:installLocation="auto">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.ultimatenomercy.xr" android:versionCode="29" android:versionName="0.29" android:installLocation="auto">
     <uses-feature android:name="android.hardware.vr.headtracking" android:required="true" android:version="1" />
     <uses-feature android:name="com.oculus.feature.PASSTHROUGH" android:required="false" />
     <uses-feature android:glEsVersion="0x00030001" />

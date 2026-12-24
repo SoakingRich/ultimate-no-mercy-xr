@@ -29,13 +29,13 @@ Choose one in the VR menu, under **View > View mode**.
 | View | What it's like |
 |---|---|
 | **Table** | A small ring in your room, about 40 cm (16 inches) wide to start with. Walk around it, move it and resize it. |
+| **First person** | You are your wrestler. |
 | **Ringside** | Life-size, and you're standing beside the ring. |
 | **In the ring** | Life-size, and you're standing in the ring with them. |
-| **First person** | You are your wrestler. |
 
 **Moving the ring:** hold the **right grip** and move your hand. Hold **both grips** to turn it, and in the Table view, to make it bigger or smaller. If you lose it, choose **View > Put the ring here**.
 
-When you're fighting with **Fists**, squeezing both grips makes fists instead, and doesn't turn the ring.
+When you're fighting with your own hands, holding both grips makes fists instead, and doesn't turn the ring.
 
 ## First person
 
@@ -43,10 +43,7 @@ Walk with the left stick. You go where you're looking. You can also take real st
 
 To turn, hold the **right grip** and push the **right stick** sideways, or just turn around.
 
-There are two ways to fight, under **First person > Fighting**:
-
-- **Buttons:** you see through your wrestler's eyes and fight with the normal buttons. This is the easiest way to start.
-- **Fists:** you fight with your own hands.
+You fight with your own hands, called **Fists**. If you'd rather use the normal buttons, change **First person > Fighting** to **Buttons**.
 
 ### Punching
 
@@ -98,8 +95,8 @@ Under **First person > Moves done to you**, choose what you see:
 
 This needs **First person** and **Fists**.
 
-1. **Charge up:** close both fists and shake them fast for about 3 seconds. Rings of light build around your arms. Getting hit costs you some of the charge.
-2. **You've got 10 seconds.** The rings turn gold and a choir starts. Punches hurt you but can't stagger you, and your own hard punches drop people limp.
+1. **Charge up:** hold **both grip buttons**, with no weapon in your hands, and shake your fists fast for about 3 seconds. Rings of light build around your arms. Getting hit costs you some of the charge.
+2. **You've got 10 seconds.** The rings turn gold and a choir starts. Let go of the grips. Punches hurt you but can't stagger you, and your own hard punches drop people limp.
 3. **Pick somebody up:** squeeze a grip on any part of him and lift. The clock stops while you're holding him.
 4. **Throw him:** let go while your hand is moving. One throw uses up the power.
 
@@ -129,7 +126,7 @@ Want to mess about? Set **Ragdoll power** to **Always**, or to **Practice**, whe
 
 | Setting | What it does |
 |---|---|
-| Fighting | Buttons or Fists |
+| Fighting | Fists or Buttons. Choosing First person selects Fists |
 | Hard punch speed | How fast a punch must be to count as a hard one |
 | Auto-facing | Turns the ring to bring your opponent back in front of you |
 | Target | With several opponents, choose one by looking at him or with the right stick |

@@ -1,4 +1,4 @@
-# Ultimate No Mercy XR 0.28
+# Ultimate No Mercy XR 0.29
 
 Ultimate No Mercy in mixed reality, for Meta Quest 3 and Quest 2.
 
