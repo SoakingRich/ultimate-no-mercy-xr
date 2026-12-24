@@ -31,6 +31,6 @@ if ($LASTEXITCODE) { throw 'It was not signed. Is the password right?' }
 & "$Java\bin\java.exe" -jar "$bt\lib\apksigner.jar" verify --print-certs $Out
 if ($LASTEXITCODE) { throw 'The signature does not check out.' }
 $sum = (Get-FileHash $Out -Algorithm SHA256).Hash.ToLower()
-"$sum  $(Split-Path $Out -Leaf)" | Set-Content "$Out.sha256" -Encoding ascii
+"$sum  $(Split-Path $Out -Leaf)`n" | Set-Content "$Out.sha256" -Encoding ascii -NoNewline
 Write-Host "Signed: $Out"
 Write-Host "Back up this file and its password: $Key"
