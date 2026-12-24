@@ -5,8 +5,8 @@ based on its version 0.87.0. The ring stands in your room, on a table or life-si
 fight with your own fists. **This is a beta.** It is a separate fan project: please report its problems here, not to the
 original's authors.
 
-- **Install and play:** download the `.apk` from this repository's **Releases** page and follow
-  [README-XR.md](exe/WWFNoMercyRecomp/README-XR.md). You need your own WWF No Mercy (USA) (Rev 1) ROM; none is included.
+- **Download:** not up yet. The first beta is being tested and will appear on this repository's **Releases** page.
+- **Install and play:** [README-XR.md](exe/WWFNoMercyRecomp/README-XR.md) has the steps and the controls. You need your own WWF No Mercy (USA) (Rev 1) ROM; none is included.
 - **What was changed:** the OpenXR view and first-person mode (`exe/WWFNoMercyRecomp/src/main/arcade_view_openxr.cpp`,
   `arcade_xr*`), the Quest app (`exe/WWFNoMercyRecomp/quest/`), and hooks in the game code marked `[xr]` or `ARCADE_XR`.
 - **Credit:** the game port, the mod and the converted code are the work of the Ultimate No Mercy team and the projects

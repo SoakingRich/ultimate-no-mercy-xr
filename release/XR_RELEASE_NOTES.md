@@ -11,7 +11,7 @@ The first public beta of an unofficial mixed reality port of [Ultimate No Mercy]
 - Count the pin yourself as guest referee, and come back as the next entrant in the Royal Rumble.
 
 ## Install
-Download the `.apk` below and follow [the instructions](exe/WWFNoMercyRecomp/README-XR.md). Your headset needs developer mode.
+Download the `.apk` below and follow [the instructions](https://github.com/SoakingRich/ultimate-no-mercy-xr/blob/main/exe/WWFNoMercyRecomp/README-XR.md). Your headset needs developer mode.
 
 ## Known limits
 - Played on a Quest 3 only. Quest 2 and 3S are allowed to install it, but haven't been tried.
