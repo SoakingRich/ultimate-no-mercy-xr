@@ -1,33 +1,9 @@
-# Ultimate No Mercy in mixed reality (Quest 3, Quest 2, or PC OpenXR)
+# Ultimate No Mercy XR: controls and settings
 
 In a match the ring stands in your room, about a metre across with its barricades, and you can walk round it. Menus, entrances and
 everything else are on a floating screen. The health bars and the pause menu float across the ring from wherever you stand.
 
-## Playing on a Quest 3 or Quest 2
-
-You need your own **WWF No Mercy (USA) (Rev 1)** ROM (`.z64`, `.n64`, `.v64`, or a `.zip` with one inside; SHA-1 of the
-`.z64`: `91CEE3D096F4A76644D8B35B9AEAD6448909ABD1`). There is no ROM in the app.
-
-1. Turn on [developer mode](https://developers.meta.com/horizon/documentation/native/android/mobile-device-setup/) for your headset.
-2. Install the `.apk` with SideQuest or Meta Quest Developer Hub, or with `adb install -r <the file>.apk`.
-3. Connect the headset to a PC by USB, allow file access in the headset, and copy your ROM into its `Download` folder.
-4. Start **Ultimate No Mercy XR** (library, Unknown Sources). The first time, it asks for your game file: press
-   **Choose a file** (it opens in `Download`), pick the ROM, then **Play**. The app keeps its own copy, so you can delete the one in `Download`.
-
-Optional, on the same panel: WCW/nWo Revenge (USA) and WWF WrestleMania 2000 (USA) add their wrestlers and arenas.
-They have been tried in the simulator only. The panel shows only while there is no No Mercy ROM, so choose them before you press Play.
-
-**Updating:** install the new `.apk` over the old one. Your saves and ROM stay. Uninstalling the app deletes both.
-
-**Reporting a problem:** say which headset and version you have, and attach the log if you can. Never attach a ROM.
-
-    adb pull /sdcard/Android/data/com.ultimatenomercy.xr/files/game.log
-
-ROMs can also be put in place over adb; the `chmod` lets the app read a folder that adb made:
-
-    adb shell mkdir -p /sdcard/Android/data/com.ultimatenomercy.xr/files/roms
-    adb push nomercy.z64 /sdcard/Android/data/com.ultimatenomercy.xr/files/roms/
-    adb shell chmod -R 777 /sdcard/Android/data/com.ultimatenomercy.xr/files/roms
+To install it and add your ROM, follow [the installation guide](../../README.md#installation).
 
 ## Controls (Touch controllers)
 
@@ -139,6 +115,16 @@ It signs with a debug key it makes, and stops if a ROM is among the files. An ap
     quest\sign_release.ps1 -Apk UltimateNoMercyXR.apk -Out UltimateNoMercyXR-release.apk -Key <a .keystore outside this repository>
 
 Built with SDL 2.30.6, OpenXR-SDK 1.1.65, the Vulkan headers 1.3.275 and NDK 28.2.13676358. `tools/xr_icon.py` draws the icon.
+
+## For developers: files over adb
+
+The ROM can be put in place without the panel. The `chmod` lets the app read a folder that adb made:
+
+    adb shell mkdir -p /sdcard/Android/data/com.ultimatenomercy.xr/files/roms
+    adb push nomercy.z64 /sdcard/Android/data/com.ultimatenomercy.xr/files/roms/
+    adb shell chmod -R 777 /sdcard/Android/data/com.ultimatenomercy.xr/files/roms
+
+The log: `adb pull /sdcard/Android/data/com.ultimatenomercy.xr/files/game.log`
 
 ## Settings (environment variables, for a PC)
 
