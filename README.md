@@ -107,23 +107,14 @@ If you also own **WCW/nWo Revenge (USA)** or **WWF WrestleMania 2000 (USA)**, co
 
 In the VR menu, set **View > View mode** to **First person**. Now your hands do the work:
 
-| Do this | To |
-|---|---|
-| Punch gently | Hit him with a weak strike |
-| Punch hard | Hit him with your strong strike (it's a different one for each hand) |
-| Punch while running | Do a running attack |
-| Squeeze **one grip** on his head or chest | Start a weak grapple |
-| Squeeze **both grips** on him together | Start a strong grapple |
-| Swing your hands while grappling him | Do a move. Each direction is a different one |
-| Do a blocking gesture | Block and reverse. Hold both forearms up in front of your face |
-| Put both hands in the air, or both arms out wide | Taunt |
-| Press grip on a weapon | Pick it up. Swing to hit, let go to drop or throw it |
-| Hold **both grips** and shake your fists | [Hulk up](#hulking-up) |
-| Slap the mat next to a pin, as guest referee | Count |
+![What to do with your hands: punch, grapple, block, taunt, use weapons, hulk up, throw, count a pin, jump and climb, and what the hand colours mean](docs/images/gestures.png)
 
-Your hands change colour to show what's going on: **red** means a punch won't count right now, **blue** means you're blocking, and **gold** means you're in a grapple.
+- **Punches:** a gentle one has to touch him. For a hard one, each hand has a different strike.
+- **Grapples:** squeeze the grips on his head or chest. Then swing a hand up, down, left, right or straight ahead. Each direction is a different move.
+- **Block:** hold both forearms up in front of your face. This reverses his moves too.
+- **Count a pin:** this is for when you're the guest referee.
 
-The buttons in the picture still work in first person, so use those to walk, run and pin. If you'd rather fight with buttons too, change **First person > Fighting** to **Buttons**.
+The controller buttons still work in first person, so use those to walk, run and pin. If you'd rather fight with buttons too, change **First person > Fighting** to **Buttons**.
 
 ## Hulking up
 
