@@ -79,13 +79,18 @@ SideQuest is a free program that installs apps on your Quest.
 1. In the headset, open your app **Library**. Use the filter or search box at the top to find **Unknown Sources**.
 2. Open **Ultimate No Mercy XR**.
 3. The first time, it says **Choose your game file**. Press **Choose a file** and pick your ROM.
-4. When it says the ROM is ready, press **Play**. The first start takes a little longer.
+4. When it says the ROM is ready, press **Play**. The first start takes longer, especially with [extra wrestlers](#extra-wrestlers-optional).
 
 That's it. From now on it goes straight into the game.
 
 ### Extra wrestlers (optional)
 
 If you also own **WCW/nWo Revenge (USA)** or **WWF WrestleMania 2000 (USA)**, copy those ROMs over too. Choose them on the same **Choose your game file** screen **before** you press Play, and their wrestlers and arenas are added.
+
+> [!NOTE]
+> **Expect a long wait the first time.** With these extra games, the first start can take **several minutes** while their wrestlers and arenas are added. It may look stuck, but leave the headset on and don't close the game. After that it starts normally.
+>
+> The same can happen the first time you open the game after an update.
 
 ### Good to know
 
